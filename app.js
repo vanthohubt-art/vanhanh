@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261125a';
+import * as kho from './kho.js?v=20261201a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261125b';
@@ -288,11 +288,11 @@ function batChip(g) { g.querySelectorAll('.chip').forEach((c) => (c.onclick = ()
 async function trangMoi(ngayGoiY = '') {
   if (!coTien()) { $('#trang').innerHTML = '<div class="the">Chỉ sale online hoặc anh Thọ tạo hợp đồng.</div>'; return; }
   const sale = DM.nhanSu.filter((n) => n.vai.includes('sale_online'));
-  $('#trang').innerHTML = dauTrang('Bán hàng', 'Lên hợp đồng', 'Tên + SĐT bắt buộc; trùng SĐT thì máy gắn vào hồ sơ khách cũ.') + `
+  $('#trang').innerHTML = dauTrang('Bán hàng', 'Lên hợp đồng', 'Tên bắt buộc. SĐT không bắt buộc — có SĐT trùng thì máy gắn vào hồ sơ khách cũ; để trống thì tạo hồ sơ mới, thêm SĐT sau ở Sửa hợp đồng.') + `
     <div class="ho-so">
       <div>
         <div class="the"><h2>Khách</h2>
-          <div class="hai"><label>Số điện thoại *<input id="sdt" type="tel" inputmode="numeric" placeholder="09xx xxx xxx"></label>
+          <div class="hai"><label>Số điện thoại<input id="sdt" type="tel" inputmode="numeric" placeholder="09xx xxx xxx"></label>
             <label>Tên khách *<input id="ten" placeholder="Mẹ bé Na / chị Thu Hà"></label></div>
           <div id="khach-cu" class="mo" style="margin-top:6px"></div>
           <div class="hai" style="margin-top:10px">
@@ -341,6 +341,7 @@ async function trangMoi(ngayGoiY = '') {
     $('#ghi').value = lead.nhu_cau || '';
   }
   $('#sdt').onblur = () => chay(async () => {
+    if (!$('#sdt').value.trim()) { $('#khach-cu').innerHTML = ''; return; }
     const k = await kho.timKhach($('#sdt').value);
     $('#khach-cu').innerHTML = k ? `Khách cũ: <b>${esc(k.ten)}</b> · đã có ${k.so_ca} ca. Hợp đồng sẽ gắn vào hồ sơ này.` : '';
     if (k && !$('#ten').value) $('#ten').value = k.ten;
