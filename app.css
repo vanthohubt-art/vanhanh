@@ -227,3 +227,4 @@ tr.phieu-huy td a, tr.phieu-huy td b { text-decoration: none; }
 .vien-tt9 { opacity: 1; } .vien-tt10 { border-left-color: var(--tt10c); opacity: .7; }
 .bang-cot { grid-template-columns: repeat(7, minmax(220px, 1fr)); }
 .viec.diu { border-left-color: #C9A227; background: var(--vang-nhat); }   /* quá hẹn nhưng khách đã duyệt — chỉ còn in/giao (061) */
+.viec.diu.duyet { border-left-color: var(--xanh); background: var(--xanh-nhat); }   /* khách đã duyệt ảnh — xanh lá (anh Thọ 03/12) */

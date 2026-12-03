@@ -189,9 +189,9 @@ async function trangChu() {
 }
 
 // Một dòng việc trên trang chủ (bấm mở hồ sơ ca).
-// Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt, chỉ còn in/giao (061, anh Thọ 03/12).
+// Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt (xanh lá) · xuất in (vàng) — chỉ còn in/giao (061, anh Thọ 03/12).
 const diu = (v, x) => v.nhom === 'qua_hen' && x.tt >= 7;
-const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? 'diu' : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
+const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? (x.tt === 7 ? 'diu duyet' : 'diu') : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
 
 function veDaiGap(tc) {
   const d = $('#dai-gap');
