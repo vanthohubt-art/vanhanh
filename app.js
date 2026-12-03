@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261201a';
+import * as kho from './kho.js?v=20261203a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261125b';
@@ -448,9 +448,16 @@ async function trangCa(id) {
             <tr><td>Gói ${esc(h.goi_ten)}${h.giam_gia ? ` (giảm ${tien(h.giam_gia)})` : ''}</td><td class="so">${tien(h.tien.tien_goi)}</td></tr>
             ${h.phatSinh.map((p) => `<tr><td>${esc(p.mo_ta)}${p.so_luong > 1 ? ' × ' + p.so_luong : ''}${p.giam_gia ? ` <span class="mo">(${tien(p.don_gia + p.giam_gia)} − giảm ${tien(p.giam_gia)})</span>` : ''}${coTien() ? ` <a href="#" data-xoa="${p.id}" class="mo">xoá</a>` : ''}</td><td class="so">${tien(p.thanh_tien)}</td></tr>`).join('')}
             <tr class="tong"><td>Tổng hoá đơn</td><td class="so">${tien(h.tien.tong_hoa_don)}</td></tr>
+            ${h.phan_anh && !coTien() ? `<tr><td class="mo">Phần ảnh tính lương ekip ảnh (phần còn lại là quay/dựng)</td><td class="so mo">${tien(Math.min(h.phan_anh, h.tien.tong_hoa_don))}</td></tr>` : ''}
             ${h.phieuThu.map((p) => `<tr${p.huy || p.dao ? ' class="phieu-huy"' : ''}><td class="mo">${p.dao ? 'Huỷ phiếu' : p.so_tien < 0 ? 'Hoàn' : 'Đã thu'} ${p.luc} · ${p.hinh_thuc === 'tien_mat' ? 'tiền mặt' : 'chuyển khoản'}${p.ghi_chu && !p.dao ? ' · ' + esc(p.ghi_chu) : ''}${p.dao ? ' · ' + esc((p.ghi_chu || '').replace(/^Huỷ phiếu [0-9/]+ [0-9]+:[0-9]+: /, '')) : ''}${p.huy ? ' · <b>đã huỷ</b>' : ''}${huyDuoc(p) ? ` <a href="#" data-huy-pt="${p.id}" class="mo">huỷ</a>` : ''}</td><td class="so">${tien(-p.so_tien)}</td></tr>`).join('')}
             <tr class="tong"><td>${h.tien.tien_thua ? 'Tiền thừa — hoàn khách hoặc trừ vào in' : 'Còn lại'}</td><td class="so" style="color:${h.tien.con_lai ? 'var(--do)' : 'var(--xanh)'}">${tien(h.tien.tien_thua || h.tien.con_lai)}</td></tr>
           </table>
+          ${coTien() ? `<div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--vien, #ddd)">
+            <label>Phần ẢNH tính lương — ca có cả quay (combo ảnh + film)
+              <div class="hang-nut" style="margin-top:4px"><input id="phan-anh" type="number" step="100000" min="0" placeholder="Để trống = cả hoá đơn là ảnh" value="${h.phan_anh || ''}" style="flex:1"><button class="nut phu nho" id="luu-phan-anh">Lưu</button></div>
+            </label>
+            <p class="mo" style="margin:6px 0 0">Điền số thì % thợ chụp · PTS · stylist tính trên số này thay vì tổng hoá đơn${h.phan_anh ? ` — đang tính trên <b>${tien(Math.min(h.phan_anh, h.tien.tong_hoa_don))}</b>, phần quay/dựng ${tien(Math.max(0, h.tien.tong_hoa_don - h.phan_anh))}` : ''}. Hoá đơn khách và sale không đổi.</p>
+          </div>` : ''}
         </div>
         ${coTien() ? `<div class="the">
           <h2>Thu tiền</h2>
@@ -558,6 +565,12 @@ async function trangCa(id) {
     $('#pt-thu').onclick = () => chay(async () => {
       await kho.themPhieuThu(id, { so_tien: $('#pt-tien').value, hinh_thuc: $('#pt-ht').value, ngay: $('#pt-ngay').value, ghi_chu: $('#pt-ghi').value.trim() }, toi);
       bao('Đã ghi phiếu thu'); trangCa(id); lamMoiDaiGap();
+    });
+    $('#luu-phan-anh').onclick = () => chay(async () => {
+      const v = $('#phan-anh').value.trim(), so = v === '' ? null : Math.round(Number(v));
+      if (so !== null && !(so >= 0)) throw new Error('Phần ảnh phải là số tiền.');
+      await kho.ham('crm_dat_phan_anh', { p_id: id, p_tien: so, p_ai: toi });
+      bao(so ? 'Đã tách phần ảnh tính lương' : 'Đã bỏ tách — tính lương theo cả hoá đơn'); trangCa(id);
     });
     batChip($('#ekip'));
     $('#luu-ekip').onclick = () => chay(async () => { await kho.datEkip(id, docEkip($('#ekip')), toi); bao('Đã lưu ekip'); trangCa(id); lamMoiDaiGap(); });
