@@ -550,19 +550,26 @@ async function veAlbum(c, h, al, el, veLai) {
   const dauThe = `<div class="dau-the"><h2>Album chọn ảnh</h2><span class="phai"><a class="nut phu nho" href="${ALBUM_URL}?ql" target="_blank" rel="noopener">Tạo / quản lý album</a></span></div>`;
   const oGan = `<div class="hai" style="margin-top:8px"><label>Link album của khách<input id="al-link" value="${c.esc(linkKhach)}" placeholder="Dán link …/exec?a=xxxxxxxxxxxx"></label>
     <div style="align-self:end"><button class="nut phu nho" id="al-gan">${al.ma ? 'Đổi / gỡ' : 'Gắn album'}</button></div></div>`;
+  // 04/12/2026 (anh Thọ): nút chép link một chạm để sale dán sang Zalo/Messenger — trên điện thoại bôi đen ô link rất khó.
+  const nutChep = linkKhach ? `<button class="nut nho" id="al-chep-link">📋 Chép link gửi khách</button>` : '';
   const ganNut = () => {
+    const cl = el.querySelector('#al-chep-link');
+    if (cl) cl.onclick = async () => {
+      try { await navigator.clipboard.writeText(linkKhach); c.bao('Đã chép link album — dán vào tin nhắn gửi khách'); }
+      catch { const o = el.querySelector('#al-link'); o.focus(); o.select(); c.bao('Không chép tự động được — link đã được bôi đen, bấm giữ để chép'); }
+    };
     const b = el.querySelector('#al-gan');
     if (b) b.onclick = () => c.chay(async () => { await c.kho.ham('crm_gan_album', { p_id: h.id, p_link: el.querySelector('#al-link').value.trim(), p_ai: c.toi }); c.bao('Đã lưu'); veLai(); });
   };
   if (!al.ma) { el.innerHTML = dauThe + '<div class="mo">Chưa gắn album. Tạo album cho khách ở app album rồi dán link vào đây — khách chọn ảnh in xong, bấm một nút là phát sinh vào hoá đơn.</div>' + oGan; ganNut(); return; }
   let t;
   try { t = await docTomAlbum(al.ma); }
-  catch (e) { el.innerHTML = dauThe + `<div class="canh">Chưa đọc được album ${al.ma}: ${c.esc(e.message)}</div><a class="nut phu nho" href="${linkKhach}" target="_blank" rel="noopener">Mở album</a>` + oGan; ganNut(); return; }
+  catch (e) { el.innerHTML = dauThe + `<div class="canh">Chưa đọc được album ${al.ma}: ${c.esc(e.message)}</div><div class="hang-nut">${nutChep}<a class="nut phu nho" href="${linkKhach}" target="_blank" rel="noopener">Mở album</a></div>` + oGan; ganNut(); return; }
   const daGui = t.trangThai === 'da_gui';
   el.innerHTML = dauThe + `
     <div class="hang-nut"><span class="nhan ${daGui ? 'tt2' : 'tt3'}">${daGui ? 'Khách đã gửi ' + c.esc(t.guiLuc || '') : 'Khách đang chọn'}</span>
       <span class="mo">${t.sua}${t.quota ? '/' + t.quota : ''} ảnh sửa${t.vuot ? ` · <b style="color:var(--do)">vượt ${t.vuot}</b>` : ''}</span>
-      <a class="nut phu nho" href="${linkKhach}" target="_blank" rel="noopener" style="margin-left:auto">Mở album</a></div>
+      <span style="margin-left:auto"></span>${nutChep}<a class="nut phu nho" href="${linkKhach}" target="_blank" rel="noopener">Mở album</a></div>
     <table style="margin-top:8px">${t.dsIn.map((x) => `<tr><td>In ${c.esc(x.co)} ${c.esc(x.cl)} × ${x.sl} <span class="mo nho">· ${c.esc(x.ten)}</span></td><td class="so">${c.tien(x.tien)}</td></tr>`).join('')}
       ${t.tienNang ? `<tr><td>Nâng ảnh tặng ${c.esc(t.tang.co)} ${c.esc(t.tang.cl)} → ${c.esc(t.tang.nangLen)}</td><td class="so">${c.tien(t.tienNang)}</td></tr>` : ''}
       ${t.tienAnhThem ? `<tr><td>Ảnh sửa vượt gói × ${t.vuot}</td><td class="so">${c.tien(t.tienAnhThem)}</td></tr>` : t.vuot && t.giaAnhThemChuaChot ? `<tr><td colspan="2" class="mo">Vượt ${t.vuot} ảnh — giá ảnh thêm chưa chốt, báo khách sau.</td></tr>` : ''}
