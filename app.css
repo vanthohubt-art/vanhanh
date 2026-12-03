@@ -228,3 +228,13 @@ tr.phieu-huy td a, tr.phieu-huy td b { text-decoration: none; }
 .bang-cot { grid-template-columns: repeat(7, minmax(220px, 1fr)); }
 .viec.diu { border-left-color: #C9A227; background: var(--vang-nhat); }   /* quá hẹn nhưng khách đã duyệt — chỉ còn in/giao (061) */
 .viec.diu.duyet { border-left-color: var(--xanh); background: var(--xanh-nhat); }   /* khách đã duyệt ảnh — xanh lá (anh Thọ 03/12) */
+
+/* 04/12/2026 — lịch chia màu theo hạng mục gói (anh Thọ: "chia màu các loại lịch, xem cho sinh động"). */
+.hm-newborn { --hm: #D9608E; } .hm-baby { --hm: #E89B2E; } .hm-babykid { --hm: #2F9E7A; } .hm-family { --hm: #3B82C4; }
+.hm-dai_gia_dinh { --hm: #1F4E9B; } .hm-bau { --hm: #9B5FC9; } .hm-beauty { --hm: #C9405E; } .hm-ngoai_canh { --hm: #5C9E3A; }
+.hm-ky_yeu { --hm: #D2691E; } .hm-cuoi { --hm: #B22B2B; } .hm-su_kien { --hm: #7A4FB5; } .hm-anh_the { --hm: #6F7C8A; } .hm-in_le { --hm: #8C7A5B; } .hm-khac { --hm: #A0A0A0; }
+.ca-lich[class*="hm-"] { border-left-color: var(--hm); background: color-mix(in srgb, var(--hm) 9%, var(--the)); }
+.ca-lich[class*="hm-"] .gio { color: var(--hm); }
+.ca-nho[class*="hm-"] { background: color-mix(in srgb, var(--hm) 16%, transparent); border-left: 3px solid var(--hm); border-radius: 4px; padding: 1px 4px; margin-top: 2px; }
+.chu-giai-hm { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; font-size: 12.5px; }
+.chu-giai-hm span { display: inline-flex; align-items: center; gap: 5px; } .chu-giai-hm i { width: 10px; height: 10px; border-radius: 3px; background: var(--hm); display: inline-block; }

@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261203b';
+import * as kho from './kho.js?v=20261204b';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261204a';
@@ -590,15 +590,17 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
   const truoc = cheDo === 'thang' ? (() => { const d = new Date(ngay + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 10); })() : congNgay(ngay, -buoc);
   const sau = cheDo === 'thang' ? (() => { const d = new Date(ngay + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); })() : congNgay(ngay, buoc);
   $('#trang').innerHTML = dauTrang('Điều phối', 'Lịch chụp & phân ekip', 'Xếp ca theo khung 2 giờ, cảnh báo trùng ekip, khách chờ xếp lịch ở cột phải.',
-    coTien() ? `<a class="nut" href="#/moi/${ngay}">+ Tạo lịch</a>` : '') + `
+    '<span id="nhac-cho"></span> ' + (coTien() ? `<a class="nut" href="#/moi/${ngay}">+ Tạo lịch</a>` : '')) + `
     <div class="the" style="padding:12px">
       <div class="thanh-ngay"><a class="nut phu nho" href="#/lich/${truoc}/${cheDo}">‹</a>
         <div class="ngay-chon">${ic('lich')} ${nhanNgay}<input type="date" id="chon-ngay" value="${ngay}"></div>
         <a class="nut phu nho" href="#/lich/${sau}/${cheDo}">›</a></div>
       <div>${nutNhanh.map(([t, d, c]) => `<a class="chip ${d === ngay && c === cheDo ? 'chon' : ''}" href="#/lich/${d}/${c}">${t}</a>`).join('')}</div>
+      <div class="chu-giai-hm">${(DM.hangMuc || []).map((h) => `<span class="hm-${h.ma}"><i></i>${esc(h.ten)}</span>`).join('')}</div>
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
+  import('./nhac.js?v=20261204b').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
@@ -610,7 +612,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
       const d = congNgay(batDau, i), trong = ca.filter((c) => c.ngay === d);
       o.push(`<a class="o ${d.slice(0, 7) !== ngay.slice(0, 7) ? 'khac-thang' : ''} ${d === homNay() ? 'hom-nay' : ''}" href="#/lich/${d}/ngay">
         <span class="so-ngay">${Number(d.slice(8))}</span> ${trong.length ? `<span class="nhan cam">${trong.length} ca</span>` : ''}
-        ${trong.slice(0, 3).map((c) => `<span class="ca-nho">${c.gio || ''} ${esc(c.khach)}</span>`).join('')}${trong.length > 3 ? `<span class="ca-nho mo">+${trong.length - 3}</span>` : ''}</a>`);
+        ${trong.slice(0, 3).map((c) => `<span class="ca-nho hm-${c.hm}">${c.gio || ''} ${esc(c.khach)}</span>`).join('')}${trong.length > 3 ? `<span class="ca-nho mo">+${trong.length - 3}</span>` : ''}</a>`);
     }
     $('#lich-than').innerHTML = `<div class="the cuon-ngang"><div class="thang" style="min-width:640px">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((t) => `<div class="thu">${t}</div>`).join('')}${o.join('')}</div></div>`;
     return;
@@ -621,7 +623,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     $('#lich-than').innerHTML = `<div class="cuon-ngang"><div class="tuan">${[0, 1, 2, 3, 4, 5, 6].map((i) => {
       const d = congNgay(ngay, i), trong = ca.filter((c) => c.ngay === d);
       return `<div class="cot-ngay ${d === homNay() ? 'hom-nay' : ''}"><a href="#/lich/${d}/ngay" style="text-decoration:none"><b>${THU[thuCua(d)]} ${ngayVN(d)}</b> <span class="mo">· ${trong.length} ca</span></a>
-        ${trong.map((c) => `<a class="ca-lich" href="#/ca/${c.id}" style="grid-template-columns:1fr;margin-top:8px"><span><b>${c.gio || '--:--'}</b> ${esc(c.khach)}</span><span class="mo nho">${esc(c.goi)}</span>
+        ${trong.map((c) => `<a class="ca-lich hm-${c.hm}" href="#/ca/${c.id}" style="grid-template-columns:1fr;margin-top:8px"><span><b>${c.gio || '--:--'}</b> ${esc(c.khach)}</span><span class="mo nho">${esc(c.goi)}</span>
           ${c.trung.length ? '<span class="nhan do">trùng ekip</span>' : ''}</a>`).join('') || '<div class="mo nho" style="margin-top:8px">Còn trống</div>'}</div>`;
     }).join('')}</div></div>`;
     return;
@@ -629,7 +631,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
   const [ca, cho] = await Promise.all([kho.lich(ngay, ngay), kho.dsHopDong({ trangThai: 1 })]);
   const choXep = cho.filter((h) => !h.ngay_chup);
   const phut = (g) => Number(g.slice(0, 2)) * 60 + Number(g.slice(3, 5));
-  const theLich = (c) => `<a class="ca-lich" href="#/ca/${c.id}" style="border-left-color:var(--tt${c.trang_thai}c)">
+  const theLich = (c) => `<a class="ca-lich hm-${c.hm}" href="#/ca/${c.id}">
       <span class="gio">${c.gio || '--:--'}</span><span><span class="ten">${esc(c.khach)}</span><br><span class="mo nho">${esc(c.goi)} · ${c.ma}</span></span>
       <span class="phai">${sdtHtml(c.sdt)}${nhanTT(c.trang_thai, tenTT(c.trang_thai))}${c.ekip.length ? c.ekip.map((e) => `<span class="ekip-chip">${esc(e.ten)} · ${VAI[e.vai] || e.vai}</span>`).join('') : '<span class="nhan do">chưa xếp ekip</span>'}
         ${c.trung.length ? `<span class="nhan do">⚠ trùng ${c.trung.map((t) => `${esc(t.nguoi.join(', '))} (${t.gio})`).join('; ')}</span>` : ''}</span></a>`;
