@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261203a';
+import * as kho from './kho.js?v=20261203b';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261125b';
@@ -178,7 +178,7 @@ async function trangChu() {
           const ds = theoBP[k] || [];
           const tong = ds.reduce((s, v) => s + v.so, 0);
           return `<div class="bo-phan"><div class="dau-bp"><div><b>${ten}</b><div class="mo nho">${mo}</div></div><span class="tong-bp">${tong}</span></div>
-            ${ds.length ? ds.map((v) => `<div class="nhom-viec"><div class="ten-nhom">${v.ten} <span class="nhan ${NHOM_GAP.includes(v.nhom) ? 'do' : ''}">${v.so}</span></div>
+            ${ds.length ? ds.map((v) => (v.nhom === 'qua_hen' ? { ...v, ds: [...v.ds.filter((x) => !diu(v, x)), ...v.ds.filter((x) => diu(v, x))] } : v)).map((v) => `<div class="nhom-viec"><div class="ten-nhom">${v.ten} <span class="nhan ${NHOM_GAP.includes(v.nhom) ? 'do' : ''}">${v.so}</span></div>
               ${v.ds.slice(0, 8).map((x) => dongViec(v, x)).join('')}
               ${v.ds.length > 8 ? `<details class="xem-them"><summary class="con-nua">Xem thêm ${v.ds.length - 8} việc ›</summary>${v.ds.slice(8).map((x) => dongViec(v, x)).join('')}</details>` : ''}${v.so > v.ds.length ? `<div class="con-nua">… và ${v.so - v.ds.length} việc nữa</div>` : ''}</div>`).join('')
               : '<div class="nhom-viec mo">Không có việc chờ ✓</div>'}
@@ -189,7 +189,9 @@ async function trangChu() {
 }
 
 // Một dòng việc trên trang chủ (bấm mở hồ sơ ca).
-const dongViec = (v, x) => `<a class="viec ${NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
+// Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt, chỉ còn in/giao (061, anh Thọ 03/12).
+const diu = (v, x) => v.nhom === 'qua_hen' && x.tt >= 7;
+const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? 'diu' : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
 
 function veDaiGap(tc) {
   const d = $('#dai-gap');

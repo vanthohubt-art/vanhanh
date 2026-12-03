@@ -226,3 +226,4 @@ tr.phieu-huy td a, tr.phieu-huy td b { text-decoration: none; }
 .tt9 { text-decoration: none; } .tt10 { background: var(--tt10n); color: var(--tt10c); text-decoration: line-through; }
 .vien-tt9 { opacity: 1; } .vien-tt10 { border-left-color: var(--tt10c); opacity: .7; }
 .bang-cot { grid-template-columns: repeat(7, minmax(220px, 1fr)); }
+.viec.diu { border-left-color: #C9A227; background: var(--vang-nhat); }   /* quá hẹn nhưng khách đã duyệt — chỉ còn in/giao (061) */
