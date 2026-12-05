@@ -1373,14 +1373,16 @@ export async function trangChamCong(c, thangChon) {
     </div>`;
   const ganDay = `<div class="the"><h2>7 ngày gần đây của tôi</h2>${me.gan_day.length ? `<table>${me.gan_day.map((x) => `<tr><td>${x.ngay} ${x.gio}</td><td>${x.loai === 'vao' ? 'Vào' : 'Ra'}</td><td>${nhanCC(x.trang_thai)}</td><td class="mo nho">${x.trong_vung ? '' : cachKm(x.cach_m)}${x.ly_do ? ' · ' + c.esc(x.ly_do) : ''}</td><td><a href="#" data-cc-anh="${x.id}" data-nhan="${c.esc(me.ten || 'Tôi')} · ${x.ngay} ${x.gio}">ảnh</a></td></tr>`).join('')}</table>` : '<div class="mo">Chưa chấm lần nào.</div>'}</div>`;
   const nav = `<a class="nut phu nho" href="#/cham-cong/${doiThang(-1)}">‹ Tháng trước</a> <a class="nut phu nho" href="#/cham-cong/${doiThang(1)}">Tháng sau ›</a>`;
-  const bang = `<div class="the cuon-ngang"><h2>Bảng công ${tenThang}</h2><table style="min-width:600px">
-      <tr><th>Nhân viên</th><th class="so">Ngày công</th><th class="so">Giờ làm</th><th class="so">Tăng ca</th><th class="so">Chờ duyệt</th><th class="so">Quên ra ca</th><th class="so">Máy chung</th></tr>
+  const bang = `<div class="the cuon-ngang"><h2>Bảng công ${tenThang}</h2><table style="min-width:680px">
+      <tr><th>Nhân viên</th><th class="so">Ngày công</th><th class="so">Giờ làm</th><th class="so">Tăng ca</th><th class="so">Đi muộn</th><th class="so">Chờ duyệt</th><th class="so">Quên ra ca</th><th class="so">Máy chung</th></tr>
       ${t.nguoi.map((x) => `<tr><td><a href="#" data-cc-ng="${x.id}"><b>${c.esc(x.ten)}</b></a></td><td class="so">${so(x.ngay_cong)}${Number(x.nua_ngay) ? ` <span class="mo nho">${x.nua_ngay} nửa</span>` : ''}</td><td class="so">${so(x.gio)}</td>
         <td class="so">${Number(x.tc_gio) ? `${so(x.tc_gio)}h <span class="mo nho">${x.tc_ngay} ngày</span>` : ''}</td>
+        <td class="so">${Number(x.muon_lan) ? `<span class="nhan ${x.muon_lan >= 3 ? 'do' : 'vang'}">${x.muon_lan} buổi</span> <span class="mo nho">${x.muon_phut}p</span>` : ''}</td>
         <td class="so">${x.cho_duyet ? `<span class="nhan vang">${x.cho_duyet}</span>` : ''}</td><td class="so">${x.quen_ra ? `<span class="nhan do">${x.quen_ra}</span>` : ''}</td>
         <td class="so">${x.may_chung ? `<span class="nhan do">${x.may_chung}</span>` : ''}</td></tr>`).join('')}
     </table><div class="mo nho" style="margin-top:6px">Ngày công = ngày có cặp Vào → Ra cùng ngày, cả hai tại studio hoặc đã duyệt, dài không quá 14 giờ. Ngày làm dưới ${so(t.gio_lam?.nua_cong_duoi_gio ?? 6)} giờ tính nửa công (vẫn đủ suất ăn trưa). Quên ra ca ⇒ ngày đó chưa tính công tới khi anh ghi giờ ra hộ.
-      Tăng ca = phút làm trước ${t.gio_lam?.vao || '08:00'} hoặc sau ${t.gio_lam?.ra || '18:00'} (nghỉ trưa không tính); ngày nào quá ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới tính, từ ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút trở xuống bỏ qua.</div></div>
+      Tăng ca chiều = phút làm sau ${t.gio_lam?.ra || '18:00'}, quá ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới tính. Tăng ca sáng CHỈ tính ngày anh Thọ hẹn đi sớm: từ giờ hẹn tới ${t.gio_lam?.vao || '08:00'}, đủ ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút trở lên. Tự đến sớm không hẹn thì không tính.
+      Đi muộn = lượt vào buổi sáng sau giờ hẹn (ngày có hẹn) hoặc sau ${t.gio_lam?.vao || '08:00'}; người chỉ làm buổi chiều không tính. Bảng chỉ đếm, chưa trừ tiền.</div></div>
     <div id="cc-chi-tiet"></div>`;
   let chu = '';
   if (t.la_chu) {
@@ -1403,12 +1405,18 @@ export async function trangChamCong(c, thangChon) {
         <div class="hai" style="margin-top:8px"><label>Bán kính (m)<input id="cc-bk" inputmode="numeric" value="${d.ban_kinh_m || 150}"></label></div>
         <div class="hang-nut" style="margin-top:8px"><button class="nut nho" id="cc-dat">Đặt = chỗ tôi đang đứng</button> <button class="nut phu nho" id="cc-luu-bk">Chỉ lưu bán kính</button></div>
         <div class="mo nho" id="cc-dat-tt" style="margin-top:6px">Bấm bằng <b>điện thoại</b> khi đang đứng trong studio — máy tính không có GPS. Nên đặt bán kính 100–200 m.</div></div>
+      <div class="the"><h2>Hẹn đi sớm (tính tăng ca sáng)</h2>
+        <div class="hai"><label>Ngày<input id="hs-ngay" type="date" value="${(() => { const d = new Date(c.homNay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })()}"></label><label>Giờ có mặt<input id="hs-gio" type="time" value="07:30"></label></div>
+        <label>Ghi chú<input id="hs-gc" placeholder="vd: ca newborn 8h, setup phông"></label>
+        <div class="hang-nut" style="margin-top:8px"><button class="nut nho" id="hs-luu">Lưu hẹn</button></div>
+        ${t.hen_som?.length ? `<div style="margin-top:8px">${t.hen_som.map((h) => `<div class="hang" style="gap:8px;margin-bottom:4px"><span><b>${h.ngay}</b> có mặt ${h.gio}${h.ghi_chu ? ' · ' + c.esc(h.ghi_chu) : ''}</span> <a href="#" data-hs-bo="${h.ngay_iso}">bỏ</a></div>`).join('')}</div>` : '<div class="mo nho" style="margin-top:6px">Tháng này chưa hẹn ngày nào.</div>'}
+        <div class="mo nho" style="margin-top:6px">Ngày có hẹn: ai có mặt đúng giờ hẹn được tính tăng ca từ giờ hẹn tới ${t.gio_lam?.vao || '08:00'}; ai vào sau giờ hẹn bị tính đi muộn. Hẹn sớm ít nhất ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới ra tăng ca.</div></div>
       <div class="the"><h2>Giờ làm & tăng ca</h2>
         <div class="hai"><label>Giờ vào<input id="cc-gv" type="time" value="${t.gio_lam?.vao || '08:00'}"></label><label>Giờ ra<input id="cc-gr" type="time" value="${t.gio_lam?.ra || '18:00'}"></label>
           <label>Tính tăng ca khi quá (phút)<input id="cc-tcp" inputmode="numeric" value="${t.gio_lam?.tc_toi_thieu_phut ?? 30}"></label>
           <label>Nửa công khi làm dưới (giờ)<input id="cc-nc" inputmode="decimal" value="${t.gio_lam?.nua_cong_duoi_gio ?? 6}"></label></div>
         <div class="hang-nut" style="margin-top:8px"><button class="nut nho" id="cc-luu-gio">Lưu giờ làm</button></div>
-        <div class="mo nho" style="margin-top:6px">Làm trước giờ vào / sau giờ ra quá số phút này trong ngày ⇒ cả phần đó là tăng ca (ra 18:45 = 45 phút). Từ số phút đó trở xuống ⇒ không tính. Nghỉ trưa không tính.<br>Ngày làm dưới mốc nửa công ⇒ 0,5 công nhưng vẫn 1 suất ăn trưa. Đặt 0 ⇒ ngày nào có vào–ra cũng 1 công.</div></div>`;
+        <div class="mo nho" style="margin-top:6px">Sau giờ ra quá số phút này ⇒ cả phần đó là tăng ca (ra 18:45 = 45 phút); từ số phút đó trở xuống ⇒ không tính. Trước giờ vào chỉ tính ngày có hẹn đi sớm. Nghỉ trưa không tính.<br>Ngày làm dưới mốc nửa công ⇒ 0,5 công nhưng vẫn 1 suất ăn trưa. Đặt 0 ⇒ ngày nào có vào–ra cũng 1 công.</div></div>`;
   }
   c.trang.innerHTML = c.dauTrang('Nhân sự', 'Chấm công', `${tenThang} · vào ca / ra ca bằng vị trí + ảnh selfie.`, nav)
     + (t.la_chu ? `<div class="hai-cot"><div>${chu}</div><div>${bang}</div></div>`
@@ -1434,13 +1442,17 @@ export async function trangChamCong(c, thangChon) {
   if (c.$('#cc-luu-gio')) c.$('#cc-luu-gio').onclick = () => c.chay(async () => {
     await c.kho.ham('crm_dat_gio_lam', { d: { vao: c.$('#cc-gv').value, ra: c.$('#cc-gr').value, tc_toi_thieu_phut: c.$('#cc-tcp').value.replace(/\D/g, ''), nua_cong_duoi_gio: c.$('#cc-nc').value.trim().replace(',', '.') }, p_ai: c.toi }); c.bao('Đã lưu giờ làm'); lai();
   });
+  if (c.$('#hs-luu')) c.$('#hs-luu').onclick = () => c.chay(async () => {
+    await c.kho.ham('crm_hen_som', { p_ngay: c.$('#hs-ngay').value, p_gio: c.$('#hs-gio').value, p_ghi_chu: c.$('#hs-gc').value.trim(), p_ai: c.toi }); c.bao('Đã hẹn đi sớm ' + c.$('#hs-gio').value); lai();
+  });
+  document.querySelectorAll('[data-hs-bo]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); if (confirm('Bỏ hẹn đi sớm ngày này? Phút buổi sáng sẽ không còn tính tăng ca.')) c.chay(async () => { await c.kho.ham('crm_hen_som', { p_ngay: a.dataset.hsBo, p_gio: null, p_ai: c.toi }); c.bao('Đã bỏ hẹn'); lai(); }); }));
   if (c.$('#cc-luu-bk')) c.$('#cc-luu-bk').onclick = () => c.chay(async () => { await c.kho.ham('crm_dat_dia_diem', { d: { ban_kinh_m: bk() }, p_ai: c.toi }); c.bao('Đã lưu bán kính'); lai(); });
   document.querySelectorAll('[data-cc-ng]').forEach((a) => (a.onclick = (e) => c.chay(async () => {
     e.preventDefault(); const x = t.nguoi.find((y) => String(y.id) === a.dataset.ccNg);
     const ds = await c.kho.ham('crm_cham_cong_nguoi', { p_ns: x.id, p_thang: thang + '-01', p_ai: c.toi });
     c.$('#cc-chi-tiet').innerHTML = `<div class="the"><div class="dau-the"><h2>${c.esc(x.ten)} · ${tenThang}</h2>${t.la_chu && ds.some((y) => y.co_anh) ? '<button class="nut phu nho phai" id="cc-luoi">Soát ảnh cả tháng</button>' : ''}</div>
       ${ds.length ? `<table>${ds.map((y) => `<tr><td>${y.ngay} ${y.gio}</td><td>${y.loai === 'vao' ? 'Vào' : 'Ra'}</td><td>${nhanCC(y.trang_thai)}</td>
-      <td class="mo nho">${y.trong_vung || (y.co || []).includes('ghi_ho') ? '' : cachKm(y.cach_m) + ' · '}${c.esc(y.ly_do || '')} ${COC(y.co)}</td><td>${y.co_anh ? `<a href="#" data-cc-anh2="${y.id}" data-nhan="${c.esc(x.ten)} · ${y.ngay} ${y.gio}">ảnh</a>` : ''}</td></tr>`).join('')}</table>` : '<div class="mo">Chưa có lượt chấm.</div>'}${(() => { const d = (x.ngay || []).filter((y) => y.tc_phut > 0); return d.length ? `<div class="mo nho" style="margin-top:8px">Ngoài giờ: ${d.map((y) => `${y.ngay} ${y.tc ? `<b>${y.tc}p tăng ca</b>` : `${y.tc_phut}p (chưa đủ)`}`).join(' · ')}</div>` : ''; })()}${(() => { const d = t.la_chu ? (x.ngay || []).filter((y) => y.cong === 0.5 || y.du_tay) : []; return d.length ? `<div class="mo nho" style="margin-top:8px">Ngày làm dưới ${so(t.gio_lam?.nua_cong_duoi_gio ?? 6)} giờ: ${d.map((y) => `${y.ngay} (${so(y.gio)}h) ${y.du_tay ? `<b>đủ công — anh chỉnh</b> <a href="#" data-du-cong="${y.ngay_iso}" data-du="0">bỏ</a>` : `nửa công <a href="#" data-du-cong="${y.ngay_iso}" data-du="1">tính đủ 1 công</a>`}`).join(' · ')}</div>` : ''; })()}</div>`;
+      <td class="mo nho">${y.trong_vung || (y.co || []).includes('ghi_ho') ? '' : cachKm(y.cach_m) + ' · '}${c.esc(y.ly_do || '')} ${COC(y.co)}</td><td>${y.co_anh ? `<a href="#" data-cc-anh2="${y.id}" data-nhan="${c.esc(x.ten)} · ${y.ngay} ${y.gio}">ảnh</a>` : ''}</td></tr>`).join('')}</table>` : '<div class="mo">Chưa có lượt chấm.</div>'}${(() => { const d = (x.ngay || []).filter((y) => y.tc_phut > 0); return d.length ? `<div class="mo nho" style="margin-top:8px">Ngoài giờ: ${d.map((y) => `${y.ngay}${y.hen ? ` (hẹn ${y.hen})` : ''} ${y.tc ? `<b>${y.tc}p tăng ca</b>` : `${y.tc_phut}p (chưa đủ)`}`).join(' · ')}</div>` : ''; })()}${(() => { const d = (x.ngay || []).filter((y) => y.muon > 0); return d.length ? `<div class="mo nho" style="margin-top:8px">Đi muộn ${d.length} buổi: ${d.map((y) => `${y.ngay} vào ${y.vao} (<b>${y.muon}p</b>${y.hen ? `, hẹn ${y.hen}` : ''})`).join(' · ')}</div>` : ''; })()}${(() => { const d = t.la_chu ? (x.ngay || []).filter((y) => y.cong === 0.5 || y.du_tay) : []; return d.length ? `<div class="mo nho" style="margin-top:8px">Ngày làm dưới ${so(t.gio_lam?.nua_cong_duoi_gio ?? 6)} giờ: ${d.map((y) => `${y.ngay} (${so(y.gio)}h) ${y.du_tay ? `<b>đủ công — anh chỉnh</b> <a href="#" data-du-cong="${y.ngay_iso}" data-du="0">bỏ</a>` : `nửa công <a href="#" data-du-cong="${y.ngay_iso}" data-du="1">tính đủ 1 công</a>`}`).join(' · ')}</div>` : ''; })()}</div>`;
     document.querySelectorAll('[data-du-cong]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); c.chay(async () => {
       await c.kho.ham('crm_du_cong', { p_ns: x.id, p_ngay: b.dataset.duCong, p_du: b.dataset.du === '1', p_ai: c.toi }); c.bao(b.dataset.du === '1' ? 'Đã tính đủ 1 công' : 'Đã về nửa công'); lai();
     }); }));
