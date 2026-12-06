@@ -1,7 +1,7 @@
 // Nhắc lịch trước 30 phút (04/12/2026) — Web Push: mỗi máy bấm "Bật nhắc lịch" một lần, máy chủ Supabase
 // (edge function nhac-lich, pg_cron 5 phút/lần) bắn thông báo kể cả khi không mở app.
 // iPhone: chỉ nhận được khi app đã "Thêm vào Màn hình chính" (iOS 16.4+) và mở từ biểu tượng đó.
-import * as kho from './kho.js?v=20261205a';
+import * as kho from './kho.js?v=20261206b';
 import { SUPABASE_URL } from './cau-hinh.js';
 
 const HAM = SUPABASE_URL + '/functions/v1/nhac-lich';

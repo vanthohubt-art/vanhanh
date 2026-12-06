@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261205a';
+import * as kho from './kho.js?v=20261206b';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261206a';
@@ -87,10 +87,13 @@ const MENU = [
   { tt: 'lai-lo', ten: 'Lãi lỗ tháng', ic: 'dich', chu: true },
   { nhom: 'Marketing' },
   { tt: 'dang-bai', ten: 'Đăng bài Facebook', ic: 'gui' },
+  { nhom: 'Quản trị' },
+  { tt: 'cai-dat', ten: 'Cài đặt', ic: 'co', chu: true },   // 064 (06/12): nhân sự, gói & giá, hoa hồng, giá in, sao lưu
 ];
 const laChu = () => vaiToi.includes('chu');
 // Ngữ cảnh đưa cho các màn hình ở mo-rong.js.
-const ctx = () => ({ kho, DM, toi, vaiToi, coTien, laChu, $, tien, trieu, esc, homNay, congNgay, ngayVN, THU, theSo, dauTrang, theCa, sdtHtml, bao, chay, trang: $('#trang') });
+async function lamMoiDM() { DM = await kho.danhMuc(); DM.hangMuc = [...new Map(DM.goi.map((g) => [g.hang_muc, { ma: g.hang_muc, ten: g.hang_muc_ten }])).values()]; }
+const ctx = () => ({ kho, DM, lamMoiDM, toi, vaiToi, coTien, laChu, $, tien, trieu, esc, homNay, congNgay, ngayVN, THU, theSo, dauTrang, theCa, sdtHtml, bao, chay, trang: $('#trang') });
 
 function bao(s, loi) {
   const b = Object.assign(document.createElement('div'), { className: 'bao' + (loi ? ' loi' : ''), textContent: s });
@@ -600,7 +603,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
-  import('./nhac.js?v=20261205a').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
+  import('./nhac.js?v=20261206b').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
@@ -829,7 +832,7 @@ async function dieuHuong() {
   document.body.classList.remove('mo-menu');
   window.scrollTo(0, 0);
   await chay(async () => {
-    if (MENU.some((x) => x.chu && x.tt === p0) && !laChu()) { $('#trang').innerHTML = dauTrang('Thu chi', m ? m.ten : 'Thu chi', 'Mục này chỉ anh Thọ xem.'); return; }
+    if (MENU.some((x) => x.chu && x.tt === p0) && !laChu()) { $('#trang').innerHTML = dauTrang('Chỉ chủ', m ? m.ten : 'Chỉ chủ', 'Mục này chỉ anh Thọ xem.'); return; }
     if (p0 === 'mat-khau' && kho.THAT) trangMatKhau();
     else if (p0 === 'moi') await trangMoi(p1 || '');
     else if (p0 === 'lich') await trangLich(p1 || homNay(), p2 || 'ngay');
@@ -851,6 +854,7 @@ async function dieuHuong() {
     else if (p0 === 'chat-luong') await mr.trangChatLuong(ctx(), p1 || undefined);
     else if (p0 === 'chi') await mr.trangChi(ctx(), p1 || undefined);
     else if (p0 === 'dang-bai') await mr.trangDangBai(ctx());
+    else if (p0 === 'cai-dat') await (await import('./cai-dat.js?v=20261206b')).trangCaiDat(ctx(), p1 || '');
     else if (p0 === 'cham-cong') await mr.trangChamCong(ctx(), p1 || undefined);
     else if (p0 === 'bang-luong') await mr.trangBangLuong(ctx(), p1 || undefined);
     else if (p0 === 'hoa-hong') await mr.trangHoaHong(ctx(), p1 || undefined);
