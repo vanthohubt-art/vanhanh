@@ -1384,10 +1384,31 @@ export async function trangChamCong(c, thangChon) {
       Tăng ca chiều = phút làm sau ${t.gio_lam?.ra || '18:00'}, quá ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới tính. Tăng ca sáng CHỈ tính ngày anh Thọ hẹn đi sớm: từ giờ hẹn tới ${t.gio_lam?.vao || '08:00'}, đủ ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút trở lên. Tự đến sớm không hẹn thì không tính.
       Đi muộn = lượt vào buổi sáng sau giờ hẹn (ngày có hẹn) hoặc sau ${t.gio_lam?.vao || '08:00'}; người chỉ làm buổi chiều không tính. Bảng chỉ đếm, chưa trừ tiền.</div></div>
     <div id="cc-chi-tiet"></div>`;
+  // Hẹn đi sớm (06/12/2026): anh Thọ bấm một chạm "sớm 30 phút / 1 tiếng"; mọi người thấy dải báo hẹn sắp tới.
+  const gvPhut = (() => { const [h, m] = (t.gio_lam?.vao || '08:00').split(':').map(Number); return h * 60 + m; })();
+  const truPhut = (x) => { const v = gvPhut - x; return String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(v % 60).padStart(2, '0'); };
+  const somPhut = (g) => { const [h, m] = g.split(':').map(Number); return gvPhut - (h * 60 + m); };
+  const tenSom = (g) => { const p = somPhut(g); return p % 60 === 0 ? (p / 60) + ' tiếng' : p > 60 ? Math.floor(p / 60) + ' tiếng ' + (p % 60) + ' phút' : p + ' phút'; };
+  const isoCong = (k) => { const d = new Date(c.homNay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+  const homNay = c.homNay(), mai = isoCong(1);
+  let henDs = [...(t.hen_som || [])];
+  if (thang === homNay.slice(0, 7) && mai.slice(0, 7) !== thang) {   // cuối tháng: hẹn của tháng sau cũng phải hiện
+    try { henDs = henDs.concat((await c.kho.ham('crm_cham_cong_thang', { p_thang: mai.slice(0, 7) + '-01', p_ai: c.toi })).hen_som || []); } catch { /* bỏ qua */ }
+  }
+  const sapToi = henDs.filter((h) => h.ngay_iso >= homNay);
+  const nhanNgay = (iso) => iso === homNay ? 'Hôm nay' : iso === mai ? 'Ngày mai' : 'Ngày';
+  const baoHen = sapToi.length ? `<div class="the" style="border-left:4px solid var(--vang, #E0A800)"><h2>⏰ Hẹn đi sớm</h2>${sapToi.map((h) => `<div style="margin-bottom:4px"><b>${nhanNgay(h.ngay_iso)} ${h.ngay}</b>: có mặt <b>${h.gio}</b> <span class="mo nho">(sớm ${tenSom(h.gio)})</span>${h.ghi_chu ? ' · ' + c.esc(h.ghi_chu) : ''}</div>`).join('')}
+      <div class="mo nho">Có mặt đúng giờ hẹn được tính tăng ca phần sớm; vào sau giờ hẹn tính đi muộn.</div></div>` : '';
+  const henCard = `<div class="the"><h2>Hẹn đi sớm (tính tăng ca sáng)</h2>
+        <div class="hai"><label>Ngày<input id="hs-ngay" type="date" value="${mai}"></label><label>Ghi chú<input id="hs-gc" placeholder="vd: ca newborn 8h, setup phông"></label></div>
+        <div class="hang-nut" style="margin-top:8px;flex-wrap:wrap"><button class="nut nho" data-hs-som="30">Sớm 30 phút (${truPhut(30)})</button> <button class="nut nho" data-hs-som="60">Sớm 1 tiếng (${truPhut(60)})</button>
+          <span class="mo nho" style="align-self:center">hoặc giờ khác</span> <input id="hs-gio" type="time" value="${truPhut(30)}" style="width:110px"> <button class="nut phu nho" id="hs-luu">Lưu</button></div>
+        ${henDs.length ? `<div style="margin-top:8px">${henDs.map((h) => `<div class="hang" style="gap:8px;margin-bottom:4px"><span><b>${h.ngay}</b> có mặt ${h.gio} <span class="mo nho">(sớm ${tenSom(h.gio)})</span>${h.ghi_chu ? ' · ' + c.esc(h.ghi_chu) : ''}</span> <a href="#" data-hs-bo="${h.ngay_iso}">bỏ</a></div>`).join('')}</div>` : '<div class="mo nho" style="margin-top:6px">Tháng này chưa hẹn ngày nào.</div>'}
+        <div class="mo nho" style="margin-top:6px">Chọn ngày rồi bấm một nút là lưu. Ngày có hẹn: ai có mặt đúng giờ hẹn được tính tăng ca từ giờ hẹn tới ${t.gio_lam?.vao || '08:00'}; ai vào sau giờ hẹn bị tính đi muộn. Hẹn sớm ít nhất ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới ra tăng ca. Mọi người thấy hẹn ở đầu trang Chấm công.</div></div>`;
   let chu = '';
   if (t.la_chu) {
     const d = t.dia_diem || {};
-    chu = `<div class="the"><h2>Chờ duyệt (${t.cho_duyet.length})</h2>${t.cho_duyet.length ? t.cho_duyet.map((x) => `<div class="the-ca" style="border-left-color:var(--vang, #E0A800)">
+    chu = henCard + `<div class="the"><h2>Chờ duyệt (${t.cho_duyet.length})</h2>${t.cho_duyet.length ? t.cho_duyet.map((x) => `<div class="the-ca" style="border-left-color:var(--vang, #E0A800)">
         <div class="hang"><span class="ten">${c.esc(x.ten)}</span><span class="phu">${x.loai === 'vao' ? 'Vào' : 'Ra'} ${x.ngay} ${x.gio}</span></div>
         <div class="phu">${x.trong_vung ? 'Tại studio' : 'Cách studio ' + cachKm(x.cach_m)} · GPS ±${x.sai_so_m} m · <a href="https://www.google.com/maps?q=${x.lat},${x.lng}" target="_blank" rel="noopener">xem bản đồ</a></div>
         ${x.co?.length ? `<div>${COC(x.co)}</div>` : ''}
@@ -1405,12 +1426,6 @@ export async function trangChamCong(c, thangChon) {
         <div class="hai" style="margin-top:8px"><label>Bán kính (m)<input id="cc-bk" inputmode="numeric" value="${d.ban_kinh_m || 150}"></label></div>
         <div class="hang-nut" style="margin-top:8px"><button class="nut nho" id="cc-dat">Đặt = chỗ tôi đang đứng</button> <button class="nut phu nho" id="cc-luu-bk">Chỉ lưu bán kính</button></div>
         <div class="mo nho" id="cc-dat-tt" style="margin-top:6px">Bấm bằng <b>điện thoại</b> khi đang đứng trong studio — máy tính không có GPS. Nên đặt bán kính 100–200 m.</div></div>
-      <div class="the"><h2>Hẹn đi sớm (tính tăng ca sáng)</h2>
-        <div class="hai"><label>Ngày<input id="hs-ngay" type="date" value="${(() => { const d = new Date(c.homNay() + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); })()}"></label><label>Giờ có mặt<input id="hs-gio" type="time" value="07:30"></label></div>
-        <label>Ghi chú<input id="hs-gc" placeholder="vd: ca newborn 8h, setup phông"></label>
-        <div class="hang-nut" style="margin-top:8px"><button class="nut nho" id="hs-luu">Lưu hẹn</button></div>
-        ${t.hen_som?.length ? `<div style="margin-top:8px">${t.hen_som.map((h) => `<div class="hang" style="gap:8px;margin-bottom:4px"><span><b>${h.ngay}</b> có mặt ${h.gio}${h.ghi_chu ? ' · ' + c.esc(h.ghi_chu) : ''}</span> <a href="#" data-hs-bo="${h.ngay_iso}">bỏ</a></div>`).join('')}</div>` : '<div class="mo nho" style="margin-top:6px">Tháng này chưa hẹn ngày nào.</div>'}
-        <div class="mo nho" style="margin-top:6px">Ngày có hẹn: ai có mặt đúng giờ hẹn được tính tăng ca từ giờ hẹn tới ${t.gio_lam?.vao || '08:00'}; ai vào sau giờ hẹn bị tính đi muộn. Hẹn sớm ít nhất ${t.gio_lam?.tc_toi_thieu_phut ?? 30} phút mới ra tăng ca.</div></div>
       <div class="the"><h2>Giờ làm & tăng ca</h2>
         <div class="hai"><label>Giờ vào<input id="cc-gv" type="time" value="${t.gio_lam?.vao || '08:00'}"></label><label>Giờ ra<input id="cc-gr" type="time" value="${t.gio_lam?.ra || '18:00'}"></label>
           <label>Tính tăng ca khi quá (phút)<input id="cc-tcp" inputmode="numeric" value="${t.gio_lam?.tc_toi_thieu_phut ?? 30}"></label>
@@ -1419,7 +1434,7 @@ export async function trangChamCong(c, thangChon) {
         <div class="mo nho" style="margin-top:6px">Sau giờ ra quá số phút này ⇒ cả phần đó là tăng ca (ra 18:45 = 45 phút); từ số phút đó trở xuống ⇒ không tính. Trước giờ vào chỉ tính ngày có hẹn đi sớm. Nghỉ trưa không tính.<br>Ngày làm dưới mốc nửa công ⇒ 0,5 công nhưng vẫn 1 suất ăn trưa. Đặt 0 ⇒ ngày nào có vào–ra cũng 1 công.</div></div>`;
   }
   c.trang.innerHTML = c.dauTrang('Nhân sự', 'Chấm công', `${tenThang} · vào ca / ra ca bằng vị trí + ảnh selfie.`, nav)
-    + (t.la_chu ? `<div class="hai-cot"><div>${chu}</div><div>${bang}</div></div>`
+    + baoHen + (t.la_chu ? `<div class="hai-cot"><div>${chu}</div><div>${bang}</div></div>`
       : me.khong_cham_cong ? `<div class="the trong">Tài khoản của bạn không cần chấm công — anh Thọ đã tắt.</div>`
       : `<div class="hai-cot"><div>${ban}${ganDay}</div><div>${bang}</div></div>`);
   const lai = () => trangChamCong(c, thang);
@@ -1442,9 +1457,13 @@ export async function trangChamCong(c, thangChon) {
   if (c.$('#cc-luu-gio')) c.$('#cc-luu-gio').onclick = () => c.chay(async () => {
     await c.kho.ham('crm_dat_gio_lam', { d: { vao: c.$('#cc-gv').value, ra: c.$('#cc-gr').value, tc_toi_thieu_phut: c.$('#cc-tcp').value.replace(/\D/g, ''), nua_cong_duoi_gio: c.$('#cc-nc').value.trim().replace(',', '.') }, p_ai: c.toi }); c.bao('Đã lưu giờ làm'); lai();
   });
-  if (c.$('#hs-luu')) c.$('#hs-luu').onclick = () => c.chay(async () => {
-    await c.kho.ham('crm_hen_som', { p_ngay: c.$('#hs-ngay').value, p_gio: c.$('#hs-gio').value, p_ghi_chu: c.$('#hs-gc').value.trim(), p_ai: c.toi }); c.bao('Đã hẹn đi sớm ' + c.$('#hs-gio').value); lai();
+  const luuHen = (gio) => c.chay(async () => {
+    const ngay = c.$('#hs-ngay').value;
+    if (!ngay) { c.bao('Chọn ngày trước'); return; }
+    await c.kho.ham('crm_hen_som', { p_ngay: ngay, p_gio: gio, p_ghi_chu: c.$('#hs-gc').value.trim(), p_ai: c.toi }); c.bao(`Đã hẹn ${ngay.slice(8)}/${ngay.slice(5, 7)} có mặt ${gio}`); lai();
   });
+  document.querySelectorAll('[data-hs-som]').forEach((b) => (b.onclick = () => luuHen(truPhut(Number(b.dataset.hsSom)))));
+  if (c.$('#hs-luu')) c.$('#hs-luu').onclick = () => luuHen(c.$('#hs-gio').value);
   document.querySelectorAll('[data-hs-bo]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); if (confirm('Bỏ hẹn đi sớm ngày này? Phút buổi sáng sẽ không còn tính tăng ca.')) c.chay(async () => { await c.kho.ham('crm_hen_som', { p_ngay: a.dataset.hsBo, p_gio: null, p_ai: c.toi }); c.bao('Đã bỏ hẹn'); lai(); }); }));
   if (c.$('#cc-luu-bk')) c.$('#cc-luu-bk').onclick = () => c.chay(async () => { await c.kho.ham('crm_dat_dia_diem', { d: { ban_kinh_m: bk() }, p_ai: c.toi }); c.bao('Đã lưu bán kính'); lai(); });
   document.querySelectorAll('[data-cc-ng]').forEach((a) => (a.onclick = (e) => c.chay(async () => {
