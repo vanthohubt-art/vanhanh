@@ -1599,7 +1599,7 @@ export async function trangHoaDon(c, chu, theo0) {
   const nhomHm = [...hm.values()].map((h) => ({ ...h, goi: [...h.goi.values()].sort((a, b) => cong(b.ds, (x) => x.tong) - cong(a.ds, (x) => x.tong)), ds: [...h.goi.values()].flatMap((g) => g.ds) }))
     .sort((a, b) => cong(b.ds, (x) => x.tong) - cong(a.ds, (x) => x.tong));
   const dongSo = (ten, a, kieu, ma) => { const t = cong(a, (x) => x.tong), p = cong(a, (x) => x.phat_sinh);
-    return `<tr${kieu === 'hm' ? ' style="background:var(--nen-nhat,#f6f1f2)"' : ''}>
+    return `<tr${kieu === 'hm' ? ' style="background:var(--nen-2)"' : ''}>
       <td>${kieu === 'hm' ? `<b>${c.esc(ten)}</b>` : `<a href="#" data-loc-goi="${c.esc(ma)}" style="padding-left:14px;display:inline-block">${c.esc(ten)}</a>`}</td>
       <td class="so">${a.length}</td><td class="so">${c.tien(cong(a, (x) => x.tien_goi))}</td><td class="so">${c.tien(p)}</td>
       <td class="so"><b>${c.tien(t)}</b></td><td class="so">${c.tien(a.length ? Math.round(t / a.length) : 0)}</td>
@@ -1613,16 +1613,16 @@ export async function trangHoaDon(c, chu, theo0) {
       ${c.theSo(c.laChu() ? '#/cong-no/' + k.chu : '#/hoa-don/' + k.chu, 'vi', ['var(--tt8n)', 'var(--tt8c)'], 'Đã thu', c.trieu(daThu), con ? `còn phải thu ${c.trieu(con)}` : 'đã thu đủ')}
       ${c.theSo('#/hoa-don/' + k.chu, 'canh', ['var(--vang-nhat)', '#8A5A00'], 'Cần bổ sung', canBoSung, 'HĐ thiếu tiền / ekip / thông tin')}
     </div>
-    <div class="the cuon-ngang"><div class="dau-the"><h2>Theo gói chụp</h2><span class="mo nho">bấm tên gói để lọc danh sách bên dưới</span></div>
-      <table style="min-width:820px"><tr><th>Hạng mục / gói</th><th class="so">Số HĐ</th><th class="so">Tiền gói</th><th class="so">Phát sinh</th><th class="so">Tổng</th><th class="so">TB / HĐ</th><th class="so">% phát sinh</th><th class="so">Còn nợ</th></tr>
-      ${nhomHm.map((h) => dongSo(h.ten, h.ds, 'hm') + h.goi.map((g) => dongSo(g.ten, g.ds, 'goi', g.ma)).join('')).join('') || '<tr><td colspan="8" class="trong">Không có hoá đơn trong kỳ này.</td></tr>'}
-      ${ds.length ? `<tr><th>Tổng</th><th class="so">${ds.length}</th><th class="so">${c.tien(goi)}</th><th class="so">${c.tien(ps)}</th><th class="so">${c.tien(tong)}</th><th class="so">${c.tien(Math.round(tong / ds.length))}</th><th class="so">${tong ? Math.round((ps / tong) * 100) + '%' : '—'}</th><th class="so">${c.tien(con)}</th></tr>` : ''}
-      </table></div>
     <div class="the"><div class="dau-the"><div><h2>Danh sách hoá đơn</h2><div class="mo" id="hd-dem"></div></div><span class="phai"><button class="nut phu nho" id="hd-csv" type="button">Tải Excel (CSV)</button></span></div>
       <div id="hd-loc"><span class="chip chon" data-t="">Tất cả <span class="so">${ds.length}</span></span>${THIEU_HD.map(([ma, ten]) => { const s = ds.filter((x) => x.thieu.includes(ma)).length;
         return s ? `<span class="chip" data-t="${ma}" style="${ma === 'no' ? '' : 'border-color:var(--do)'}">${ten} <span class="so">${s}</span></span>` : ''; }).join('')}${huy.length ? `<span class="chip" data-t="huy">Đã huỷ <span class="so">${huy.length}</span></span>` : ''}</div>
       <div id="hd-goi"></div>
-      <div class="cuon-ngang"><table style="min-width:980px" id="hd-bang"></table></div></div>`;
+      <div class="cuon-ngang"><table style="min-width:980px" id="hd-bang"></table></div></div>
+    <div class="the cuon-ngang"><div class="dau-the"><h2>Theo gói chụp</h2><span class="mo nho">bấm tên gói để lọc danh sách hoá đơn bên trên</span></div>
+      <table style="min-width:820px"><tr><th>Hạng mục / gói</th><th class="so">Số HĐ</th><th class="so">Tiền gói</th><th class="so">Phát sinh</th><th class="so">Tổng</th><th class="so">TB / HĐ</th><th class="so">% phát sinh</th><th class="so">Còn nợ</th></tr>
+      ${nhomHm.map((h) => dongSo(h.ten, h.ds, 'hm') + h.goi.map((g) => dongSo(g.ten, g.ds, 'goi', g.ma)).join('')).join('') || '<tr><td colspan="8" class="trong">Không có hoá đơn trong kỳ này.</td></tr>'}
+      ${ds.length ? `<tr><th>Tổng</th><th class="so">${ds.length}</th><th class="so">${c.tien(goi)}</th><th class="so">${c.tien(ps)}</th><th class="so">${c.tien(tong)}</th><th class="so">${c.tien(Math.round(tong / ds.length))}</th><th class="so">${tong ? Math.round((ps / tong) * 100) + '%' : '—'}</th><th class="so">${c.tien(con)}</th></tr>` : ''}
+      </table></div>`;
   kh.ganKhoang(k, hn, diaChi);
   let locT = '', locGoi = '';
   const tenThieu = Object.fromEntries(THIEU_HD.map(([ma, ten]) => [ma, ten]));
