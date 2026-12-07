@@ -2,10 +2,10 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261206b';
+import * as kho from './kho.js?v=20261207a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
-import * as mr from './mo-rong.js?v=20261207c';
+import * as mr from './mo-rong.js?v=20261207d';
 import * as kh from './khoang.js?v=20261110b';
 
 const $ = (s, g = document) => g.querySelector(s);
@@ -80,6 +80,7 @@ const MENU = [
   { nhom: 'Thu chi' },
   // 055 (18/11): cả nhóm Thu chi CHỈ CHỦ — anh Thọ: "chỉ tôi biết, Sale cũng không được biết". Máy chủ cũng chặn.
   { tt: 'cong-no', ten: 'Công nợ & thu tiền', ic: 'vi', chu: true },
+  { tt: 'hoa-don', ten: 'Tổng hợp hoá đơn', ic: 'hd', chu: true },   // 065 (07/12): gói, tiền, soát thiếu theo khoảng ngày
   { tt: 'chi', ten: 'Chi cửa hàng', ic: 'tui', chu: true },
   { tt: 'bang-luong', ten: 'Bảng lương tháng', ic: 'tien', chu: true },
   { tt: 'hoa-hong', ten: 'Hoa hồng chi tiết', ic: 'tien', chu: true },
@@ -603,7 +604,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
-  import('./nhac.js?v=20261206b').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
+  import('./nhac.js?v=20261207a').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
@@ -853,6 +854,7 @@ async function dieuHuong() {
     else if (p0 === 'cho-lay') await mr.trangChoLay(ctx(), p1 || '');
     else if (p0 === 'chat-luong') await mr.trangChatLuong(ctx(), p1 || undefined);
     else if (p0 === 'chi') await mr.trangChi(ctx(), p1 || undefined);
+    else if (p0 === 'hoa-don') await mr.trangHoaDon(ctx(), p1 || undefined, p2 || '');
     else if (p0 === 'dang-bai') await mr.trangDangBai(ctx());
     else if (p0 === 'cai-dat') await (await import('./cai-dat.js?v=20261206b')).trangCaiDat(ctx(), p1 || '');
     else if (p0 === 'cham-cong') await mr.trangChamCong(ctx(), p1 || undefined);

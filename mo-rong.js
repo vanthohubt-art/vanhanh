@@ -1566,3 +1566,94 @@ export async function trangChamCong(c, thangChon) {
     c.$('#cc-chi-tiet').scrollIntoView({ behavior: 'smooth', block: 'start' });
   })));
 }
+
+// ═════════ TỔNG HỢP HOÁ ĐƠN (065 · 07/12/2026) ═════════
+// Anh Thọ: "xem tổng hợp các gói chụp hoá đơn theo tháng … từ ngày bao nhiêu tới ngày bao nhiêu, 7 ngày, check nội dung chưa
+// điền thông tin, tiền, ekip chụp". Địa chỉ: #/hoa-don/<khoảng>/<chup|tao>. Luật soát thiếu nằm ở THIEU_HD — sửa ở đây.
+const VAI_HD = { chup: 'Chụp', pts: 'PTS', stylist: 'Stylist', makeup: 'Makeup', sale_offline: 'Sale tại studio' };
+const THIEU_HD = [
+  ['tien', 'Chưa có tiền gói', (x) => !n(x.gia_goi) && !n(x.tong)],
+  ['chup', 'Chưa có thợ chụp', (x, hn) => !x.ekip.some((e) => e.vai === 'chup') && ((x.ngay_chup && x.ngay_chup <= hn) || x.trang_thai >= 2)],   // 2 = Đã chụp
+  ['pts', 'Chưa có PTS', (x) => !x.ekip.some((e) => e.vai === 'pts') && x.trang_thai >= 5],   // 5 = Photoshop hoàn thiện trở đi
+  ['sale', 'Chưa có sale online', (x) => !x.sale],
+  ['sdt', 'Thiếu SĐT', (x) => !x.sdt],
+  ['ngay', 'Chưa có ngày chụp', (x) => !x.ngay_chup],
+  ['no', 'Đã chụp còn nợ', (x, hn) => n(x.con_lai) > 0 && x.ngay_chup && x.ngay_chup < hn],
+];
+export async function trangHoaDon(c, chu, theo0) {
+  const hn = c.homNay(), k = kh.docKhoang(chu, hn), nhan = kh.nhanKhoang(k, hn), theo = theo0 === 'tao' ? 'tao' : 'chup';
+  const diaChi = (x) => `#/hoa-don/${x}${theo === 'tao' ? '/tao' : ''}`;
+  const tat = await c.kho.ham('crm_tong_hop_hoa_don', { p_tu: k.tu, p_den: k.den, p_theo: theo, p_ai: c.toi });
+  const huy = tat.filter((x) => x.huy), ds = tat.filter((x) => !x.huy);
+  ds.forEach((x) => { x.thieu = THIEU_HD.filter(([, , f]) => f(x, hn)).map(([ma]) => ma); });
+  const cong = (a, f) => a.reduce((s, x) => s + n(f(x)), 0);
+  const tong = cong(ds, (x) => x.tong), goi = cong(ds, (x) => x.tien_goi), ps = cong(ds, (x) => x.phat_sinh), daThu = cong(ds, (x) => x.da_thu), con = cong(ds, (x) => x.con_lai);
+  const canBoSung = ds.filter((x) => x.thieu.some((t) => t !== 'no')).length;
+  // gom theo hạng mục → gói
+  const hm = new Map();
+  for (const x of ds) {
+    if (!hm.has(x.hang_muc)) hm.set(x.hang_muc, { ten: x.hang_muc_ten, goi: new Map() });
+    const g = hm.get(x.hang_muc).goi; if (!g.has(x.goi_ma)) g.set(x.goi_ma, { ma: x.goi_ma, ten: x.goi, ds: [] });
+    g.get(x.goi_ma).ds.push(x);
+  }
+  const nhomHm = [...hm.values()].map((h) => ({ ...h, goi: [...h.goi.values()].sort((a, b) => cong(b.ds, (x) => x.tong) - cong(a.ds, (x) => x.tong)), ds: [...h.goi.values()].flatMap((g) => g.ds) }))
+    .sort((a, b) => cong(b.ds, (x) => x.tong) - cong(a.ds, (x) => x.tong));
+  const dongSo = (ten, a, kieu, ma) => { const t = cong(a, (x) => x.tong), p = cong(a, (x) => x.phat_sinh);
+    return `<tr${kieu === 'hm' ? ' style="background:var(--nen-nhat,#f6f1f2)"' : ''}>
+      <td>${kieu === 'hm' ? `<b>${c.esc(ten)}</b>` : `<a href="#" data-loc-goi="${c.esc(ma)}" style="padding-left:14px;display:inline-block">${c.esc(ten)}</a>`}</td>
+      <td class="so">${a.length}</td><td class="so">${c.tien(cong(a, (x) => x.tien_goi))}</td><td class="so">${c.tien(p)}</td>
+      <td class="so"><b>${c.tien(t)}</b></td><td class="so">${c.tien(a.length ? Math.round(t / a.length) : 0)}</td>
+      <td class="so">${t ? Math.round((p / t) * 100) + '%' : '—'}</td><td class="so" style="${cong(a, (x) => x.con_lai) ? 'color:var(--do)' : ''}">${c.tien(cong(a, (x) => x.con_lai))}</td></tr>`; };
+  const nutTheo = `<span class="cum-khoang"><a class="chip ${theo === 'chup' ? 'chon' : ''}" href="#/hoa-don/${k.chu}">Theo ngày chụp</a><a class="chip ${theo === 'tao' ? 'chon' : ''}" href="#/hoa-don/${k.chu}/tao">Theo ngày lên HĐ</a></span>`;
+  c.trang.innerHTML = c.dauTrang('Thu chi', 'Tổng hợp hoá đơn', `${nhan} · ${theo === 'tao' ? 'tính theo ngày lên hợp đồng' : 'tính theo ngày chụp'} · bấm 📅 để chọn tháng, 7 ngày, hoặc từ ngày đến ngày.`,
+    kh.cumKhoang(k, hn, diaChi) + ' ' + nutTheo) + `
+    <div class="so-lieu bon">
+      ${c.theSo('#/hoa-don/' + k.chu, 'hd', ['var(--nhan-nhat)', 'var(--nhan-dam)'], 'Hoá đơn', ds.length, huy.length ? `+ ${huy.length} đã huỷ (không tính)` : 'không tính HĐ huỷ')}
+      ${c.theSo('#/hoa-don/' + k.chu, 'tien', ['var(--xanh-nhat)', 'var(--xanh)'], 'Tổng hoá đơn', c.trieu(tong), `gói ${c.trieu(goi)} · phát sinh ${c.trieu(ps)}`)}
+      ${c.theSo('#/cong-no/' + k.chu, 'vi', ['var(--tt8n)', 'var(--tt8c)'], 'Đã thu', c.trieu(daThu), con ? `còn phải thu ${c.trieu(con)}` : 'đã thu đủ')}
+      ${c.theSo('#/hoa-don/' + k.chu, 'canh', ['var(--vang-nhat)', '#8A5A00'], 'Cần bổ sung', canBoSung, 'HĐ thiếu tiền / ekip / thông tin')}
+    </div>
+    <div class="the cuon-ngang"><div class="dau-the"><h2>Theo gói chụp</h2><span class="mo nho">bấm tên gói để lọc danh sách bên dưới</span></div>
+      <table style="min-width:820px"><tr><th>Hạng mục / gói</th><th class="so">Số HĐ</th><th class="so">Tiền gói</th><th class="so">Phát sinh</th><th class="so">Tổng</th><th class="so">TB / HĐ</th><th class="so">% phát sinh</th><th class="so">Còn nợ</th></tr>
+      ${nhomHm.map((h) => dongSo(h.ten, h.ds, 'hm') + h.goi.map((g) => dongSo(g.ten, g.ds, 'goi', g.ma)).join('')).join('') || '<tr><td colspan="8" class="trong">Không có hoá đơn trong kỳ này.</td></tr>'}
+      ${ds.length ? `<tr><th>Tổng</th><th class="so">${ds.length}</th><th class="so">${c.tien(goi)}</th><th class="so">${c.tien(ps)}</th><th class="so">${c.tien(tong)}</th><th class="so">${c.tien(Math.round(tong / ds.length))}</th><th class="so">${tong ? Math.round((ps / tong) * 100) + '%' : '—'}</th><th class="so">${c.tien(con)}</th></tr>` : ''}
+      </table></div>
+    <div class="the"><div class="dau-the"><div><h2>Danh sách hoá đơn</h2><div class="mo" id="hd-dem"></div></div><span class="phai"><button class="nut phu nho" id="hd-csv" type="button">Tải Excel (CSV)</button></span></div>
+      <div id="hd-loc"><span class="chip chon" data-t="">Tất cả <span class="so">${ds.length}</span></span>${THIEU_HD.map(([ma, ten]) => { const s = ds.filter((x) => x.thieu.includes(ma)).length;
+        return s ? `<span class="chip" data-t="${ma}" style="${ma === 'no' ? '' : 'border-color:var(--do)'}">${ten} <span class="so">${s}</span></span>` : ''; }).join('')}${huy.length ? `<span class="chip" data-t="huy">Đã huỷ <span class="so">${huy.length}</span></span>` : ''}</div>
+      <div id="hd-goi"></div>
+      <div class="cuon-ngang"><table style="min-width:980px" id="hd-bang"></table></div></div>`;
+  kh.ganKhoang(k, hn, diaChi);
+  let locT = '', locGoi = '';
+  const tenThieu = Object.fromEntries(THIEU_HD.map(([ma, ten]) => [ma, ten]));
+  const loc = () => (locT === 'huy' ? huy : ds).filter((x) => (!locT || locT === 'huy' || x.thieu.includes(locT)) && (!locGoi || x.goi_ma === locGoi));
+  const ve = () => {
+    const a = loc();
+    c.$('#hd-dem').textContent = `${a.length} hoá đơn · ${c.tien(cong(a, (x) => x.tong))}`;
+    c.$('#hd-goi').innerHTML = locGoi ? `<div style="margin:6px 0">Đang lọc gói <b>${c.esc(a[0]?.goi || locGoi)}</b> <a href="#" id="hd-bo-goi">bỏ lọc</a></div>` : '';
+    if (c.$('#hd-bo-goi')) c.$('#hd-bo-goi').onclick = (e) => { e.preventDefault(); locGoi = ''; ve(); };
+    c.$('#hd-bang').innerHTML = `<tr><th>Ngày chụp</th><th>Mã · khách</th><th>Gói</th><th class="so">Tổng</th><th class="so">Đã thu</th><th class="so">Còn</th><th>Ekip</th><th>Trạng thái</th></tr>` +
+      (a.map((x) => `<tr>
+        <td>${x.ngay_chup ? c.ngayVN(x.ngay_chup) : '<span class="nhan do">chưa lịch</span>'}${x.gio ? `<br><span class="mo nho">${x.gio}</span>` : ''}</td>
+        <td><a href="#/ca/${x.id}"><b>${c.esc(x.khach)}</b></a><br><span class="mo nho">${x.ma}${x.so_cu ? ' · sổ cũ' : ''}${x.sdt ? ' · ' + c.esc(x.sdt) : ''}</span></td>
+        <td>${c.esc(x.goi)}<br><span class="mo nho">${c.esc(x.hang_muc_ten)}${x.sale ? ' · sale ' + c.esc(x.sale) : ''}</span></td>
+        <td class="so"><b>${c.tien(x.tong)}</b>${n(x.phat_sinh) ? `<br><span class="mo nho">PS ${c.tien(x.phat_sinh)}</span>` : ''}</td>
+        <td class="so">${c.tien(x.da_thu)}</td><td class="so" style="${n(x.con_lai) ? 'color:var(--do)' : ''}">${n(x.con_lai) ? c.tien(x.con_lai) : '✓'}</td>
+        <td>${x.ekip.map((e) => `<span class="mo nho">${VAI_HD[e.vai] || e.vai}:</span> ${c.esc(e.ten)}`).join('<br>') || '<span class="mo">—</span>'}</td>
+        <td>${c.esc(x.trang_thai_ten)}${(x.thieu || []).map((t) => `<br><span class="nhan ${t === 'no' ? 'vang' : 'do'}" style="font-size:11px">${tenThieu[t]}</span>`).join('')}</td></tr>`).join('')
+      || '<tr><td colspan="8" class="trong">Không có hoá đơn nào.</td></tr>');
+  };
+  document.querySelectorAll('#hd-loc .chip').forEach((ch) => (ch.onclick = () => { document.querySelectorAll('#hd-loc .chip').forEach((y) => y.classList.remove('chon')); ch.classList.add('chon'); locT = ch.dataset.t; ve(); }));
+  document.querySelectorAll('[data-loc-goi]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); locGoi = a.dataset.locGoi; ve(); c.$('#hd-bang').scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+  c.$('#hd-csv').onclick = () => {
+    const o = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const dong = [['Ngày chụp', 'Giờ', 'Ngày lên HĐ', 'Mã HĐ', 'Khách', 'SĐT', 'Hạng mục', 'Gói', 'Giá gói', 'Giảm', 'Tiền gói', 'Phát sinh', 'Tổng HĐ', 'Đã thu', 'Còn lại', 'Sale online', 'Thợ chụp', 'PTS', 'Stylist', 'Makeup', 'Sale tại studio', 'Trạng thái', 'Cần bổ sung']]
+      .concat(loc().map((x) => { const v = (vai) => x.ekip.filter((e) => e.vai === vai).map((e) => e.ten).join(', ');
+        return [x.ngay_chup, x.gio, x.ngay_tao, x.ma, x.khach, x.sdt, x.hang_muc_ten, x.goi, n(x.gia_goi), n(x.giam_gia), n(x.tien_goi), n(x.phat_sinh), n(x.tong), n(x.da_thu), n(x.con_lai), x.sale,
+          v('chup'), v('pts'), v('stylist'), v('makeup'), v('sale_offline'), x.trang_thai_ten, (x.thieu || []).map((t) => tenThieu[t]).join('; ')]; }));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + dong.map((r) => r.map(o).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+    a.download = `hoa-don-${k.tu}_${k.den}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  };
+  ve();
+}
