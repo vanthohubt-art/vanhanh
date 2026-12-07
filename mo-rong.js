@@ -1605,12 +1605,12 @@ export async function trangHoaDon(c, chu, theo0) {
       <td class="so"><b>${c.tien(t)}</b></td><td class="so">${c.tien(a.length ? Math.round(t / a.length) : 0)}</td>
       <td class="so">${t ? Math.round((p / t) * 100) + '%' : '—'}</td><td class="so" style="${cong(a, (x) => x.con_lai) ? 'color:var(--do)' : ''}">${c.tien(cong(a, (x) => x.con_lai))}</td></tr>`; };
   const nutTheo = `<span class="cum-khoang"><a class="chip ${theo === 'chup' ? 'chon' : ''}" href="#/hoa-don/${k.chu}">Theo ngày chụp</a><a class="chip ${theo === 'tao' ? 'chon' : ''}" href="#/hoa-don/${k.chu}/tao">Theo ngày lên HĐ</a></span>`;
-  c.trang.innerHTML = c.dauTrang('Thu chi', 'Tổng hợp hoá đơn', `${nhan} · ${theo === 'tao' ? 'tính theo ngày lên hợp đồng' : 'tính theo ngày chụp'} · bấm 📅 để chọn tháng, 7 ngày, hoặc từ ngày đến ngày.`,
+  c.trang.innerHTML = c.dauTrang('Bán hàng', 'Tổng hợp hoá đơn', `${nhan} · ${theo === 'tao' ? 'tính theo ngày lên hợp đồng' : 'tính theo ngày chụp'} · bấm 📅 để chọn tháng, 7 ngày, hoặc từ ngày đến ngày.`,
     kh.cumKhoang(k, hn, diaChi) + ' ' + nutTheo) + `
     <div class="so-lieu bon">
       ${c.theSo('#/hoa-don/' + k.chu, 'hd', ['var(--nhan-nhat)', 'var(--nhan-dam)'], 'Hoá đơn', ds.length, huy.length ? `+ ${huy.length} đã huỷ (không tính)` : 'không tính HĐ huỷ')}
       ${c.theSo('#/hoa-don/' + k.chu, 'tien', ['var(--xanh-nhat)', 'var(--xanh)'], 'Tổng hoá đơn', c.trieu(tong), `gói ${c.trieu(goi)} · phát sinh ${c.trieu(ps)}`)}
-      ${c.theSo('#/cong-no/' + k.chu, 'vi', ['var(--tt8n)', 'var(--tt8c)'], 'Đã thu', c.trieu(daThu), con ? `còn phải thu ${c.trieu(con)}` : 'đã thu đủ')}
+      ${c.theSo(c.laChu() ? '#/cong-no/' + k.chu : '#/hoa-don/' + k.chu, 'vi', ['var(--tt8n)', 'var(--tt8c)'], 'Đã thu', c.trieu(daThu), con ? `còn phải thu ${c.trieu(con)}` : 'đã thu đủ')}
       ${c.theSo('#/hoa-don/' + k.chu, 'canh', ['var(--vang-nhat)', '#8A5A00'], 'Cần bổ sung', canBoSung, 'HĐ thiếu tiền / ekip / thông tin')}
     </div>
     <div class="the cuon-ngang"><div class="dau-the"><h2>Theo gói chụp</h2><span class="mo nho">bấm tên gói để lọc danh sách bên dưới</span></div>

@@ -5,7 +5,7 @@
 import * as kho from './kho.js?v=20261207a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
-import * as mr from './mo-rong.js?v=20261207d';
+import * as mr from './mo-rong.js?v=20261207e';
 import * as kh from './khoang.js?v=20261110b';
 
 const $ = (s, g = document) => g.querySelector(s);
@@ -64,6 +64,7 @@ const MENU = [
   { tt: 'lead', ten: 'Khách tiềm năng', ic: 'them' },
   { tt: 'moi', ten: 'Lên hợp đồng', ic: 'hd', tien: true },
   { tt: 'ban-them', ten: 'Bán thêm in', ic: 'tien', tien: true },
+  { tt: 'hoa-don', ten: 'Tổng hợp hoá đơn', ic: 'hd', tien: true },   // 065 (07/12): chủ + sale online — gói, tiền, soát thiếu theo khoảng ngày
   { tt: 'concept', ten: 'Ảnh mẫu concept', ic: 'anh' },
   { tt: 'makeup', ten: 'Ảnh makeup', ic: 'co' },
   { tt: 'san-pham', ten: 'Sản phẩm & dịch vụ', ic: 'hop' },
@@ -80,7 +81,6 @@ const MENU = [
   { nhom: 'Thu chi' },
   // 055 (18/11): cả nhóm Thu chi CHỈ CHỦ — anh Thọ: "chỉ tôi biết, Sale cũng không được biết". Máy chủ cũng chặn.
   { tt: 'cong-no', ten: 'Công nợ & thu tiền', ic: 'vi', chu: true },
-  { tt: 'hoa-don', ten: 'Tổng hợp hoá đơn', ic: 'hd', chu: true },   // 065 (07/12): gói, tiền, soát thiếu theo khoảng ngày
   { tt: 'chi', ten: 'Chi cửa hàng', ic: 'tui', chu: true },
   { tt: 'bang-luong', ten: 'Bảng lương tháng', ic: 'tien', chu: true },
   { tt: 'hoa-hong', ten: 'Hoa hồng chi tiết', ic: 'tien', chu: true },
