@@ -1154,6 +1154,8 @@ export async function trangBangLuong(c, thangChon) {
   // 07/12/2026 anh Thọ: bảng lương khó xem, khó tổng hợp, khó gửi chốt ⇒ bảng đủ cột + lấy chấm công cả nhóm + phiếu ảnh/PDF.
   const ccCua = (id) => cc?.nguoi.find((z) => z.id === id);
   const muon3 = (id) => { const m = [0, 0, 0]; (ccCua(id)?.ngay || []).forEach((y) => { if (y.muon > 0) m[y.muon < 15 ? 0 : y.muon < 30 ? 1 : 2]++; }); return m; };
+  const tcTrong = (x) => Math.round(n(x.tc_trong) * n(x.don_gia_tc_trong)), tcNgoai = (x) => n(x.tang_ca) - tcTrong(x);
+  const oTc = (tien, gio, dg, them = '') => gio || tien ? `<span style="${tien < 0 ? 'color:var(--do)' : ''}">${c.tien(tien)}</span><br><span class="mo nho">${so(gio)}h × ${c.tien(dg)}</span>${them}` : '—';
   const congMay = (id) => { const k = ccCua(id); return k ? Number(k.ngay_an_trua ?? k.ngay_cong) : null; };
   const muc = (r.muc_dm || []).filter((m) => m.ma !== 'an_trua');
   c.trang.innerHTML = c.dauTrang('Thu chi', 'Bảng lương tháng',
@@ -1168,16 +1170,16 @@ export async function trangBangLuong(c, thangChon) {
       ${c.theSo('#/lai-lo/' + thang, 'dich', ['var(--nhan-nhat)', 'var(--nhan-dam)'], 'Lãi lỗ tháng', 'Xem', 'lãi lỗ dùng tổng bảng lương')}
     </div>
     <div class="the cuon-ngang"><table style="min-width:1020px">
-      <tr><th>Nhân viên</th><th class="so">Công</th><th class="so">Tăng ca</th><th class="so">Muộn <span class="mo nho">&lt;15 · 15–30 · ≥30p</span></th><th class="so">Lương cứng</th><th class="so">Hoa hồng</th><th class="so">Tăng ca</th><th class="so">Phụ cấp</th><th class="so">Thưởng</th><th class="so">Phạt</th><th class="so">Đã ứng</th><th class="so">Cần TT</th></tr>
+      <tr><th>Nhân viên</th><th class="so">Công</th><th class="so">Muộn <span class="mo nho">&lt;15 · 15–30 · ≥30p</span></th><th class="so">Lương cứng</th><th class="so">Hoa hồng</th><th class="so">TC trong giờ</th><th class="so">TC ngoài giờ</th><th class="so">Phụ cấp</th><th class="so">Thưởng</th><th class="so">Phạt</th><th class="so">Đã ứng</th><th class="so">Cần TT</th></tr>
       ${ds.map((x) => `<tr><td><a href="#" data-bl="${x.id}"><b>${c.esc(x.ten)}</b></a>${x.da_nhap ? '' : ' <span class="nhan vang" style="font-size:11px">chưa nhập</span>'}</td>
         <td class="so">${x.ngay_cong != null ? so(x.ngay_cong) : '—'}${(() => { const m = congMay(x.id); return m != null && m !== Number(x.ngay_cong) ? `<br><span class="nhan vang" style="font-size:11px">máy ${so(m)}</span>` : ''; })()}</td>
-        <td class="so">${n(x.tc_ngoai) ? so(x.tc_ngoai) + 'h' : '—'}${(() => { const k = ccCua(x.id); return k && n(k.tc_gio) !== n(x.tc_ngoai) ? `<br><span class="nhan vang" style="font-size:11px">máy ${so(k.tc_gio)}h</span>` : ''; })()}</td>
         <td class="so">${(() => { const m = muon3(x.id); return m.some(Boolean) ? m.map((v, i) => v ? `<span class="nhan ${i === 2 ? 'do' : 'vang'}" style="font-size:11px">${v}</span>` : '<span class="mo">0</span>').join(' · ') : '—'; })()}</td>
-        <td class="so">${c.tien(x.luong_cung)}</td><td class="so">${c.tien(x.hoa_hong)}</td><td class="so" style="${Number(x.tang_ca) < 0 ? 'color:var(--do)' : ''}">${c.tien(x.tang_ca)}</td>
+        <td class="so">${c.tien(x.luong_cung)}</td><td class="so">${c.tien(x.hoa_hong)}</td><td class="so">${oTc(tcTrong(x), n(x.tc_trong), x.don_gia_tc_trong)}</td>
+        <td class="so">${oTc(tcNgoai(x), n(x.tc_ngoai), x.don_gia_tc_ngoai, (() => { const k = ccCua(x.id); return k && n(k.tc_gio) !== n(x.tc_ngoai) ? `<br><span class="nhan vang" style="font-size:11px">máy ${so(k.tc_gio)}h</span>` : ''; })())}</td>
         <td class="so">${c.tien(x.phu_cap)}</td><td class="so">${c.tien(x.thuong)}</td><td class="so">${Number(x.phat) ? '−' + c.tien(x.phat) : '—'}</td>
         <td class="so">${Number(x.da_ung) ? '−' + c.tien(x.da_ung) : '—'}</td><td class="so"><b>${c.tien(x.can_thanh_toan)}</b></td></tr>`).join('')}
-      <tr><th>Tổng</th><th></th><th class="so">${so(ds.reduce((a, x) => a + n(x.tc_ngoai), 0))}h</th><th></th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.luong_cung), 0))}</th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.hoa_hong), 0))}</th>
-        <th class="so">${c.tien(ds.reduce((a, x) => a + n(x.tang_ca), 0))}</th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.phu_cap), 0))}</th>
+      <tr><th>Tổng</th><th></th><th></th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.luong_cung), 0))}</th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.hoa_hong), 0))}</th>
+        <th class="so">${c.tien(ds.reduce((a, x) => a + tcTrong(x), 0))}<br><span class="mo nho">${so(ds.reduce((a, x) => a + n(x.tc_trong), 0))}h</span></th><th class="so">${c.tien(ds.reduce((a, x) => a + tcNgoai(x), 0))}<br><span class="mo nho">${so(ds.reduce((a, x) => a + n(x.tc_ngoai), 0))}h</span></th><th class="so">${c.tien(ds.reduce((a, x) => a + n(x.phu_cap), 0))}</th>
         <th class="so">${c.tien(ds.reduce((a, x) => a + n(x.thuong), 0))}</th><th class="so">${c.tien(r.tong_phat)}</th>
         <th class="so">${c.tien(ds.reduce((a, x) => a + n(x.da_ung), 0))}</th><th class="so">${c.tien(r.can_thanh_toan)}</th></tr>
     </table><div class="mo nho" style="margin-top:6px">Ô vàng "máy …" = số trên máy chấm công khác số đang tính lương — bấm <b>Lấy chấm công cả nhóm</b> để điền một lần (thưởng, phạt, đã ứng, phụ cấp khác giữ nguyên).</div></div>
@@ -1274,12 +1276,13 @@ export async function trangBangLuong(c, thangChon) {
     return `<div class="pl"><div class="dau"><div><div class="hs">HOME STUDIO</div><div class="tieu">Phiếu lương ${tenThang}</div></div>
         <span class="tt ${r.chot ? 'c' : 't'}">${r.chot ? 'Đã chốt' : 'Tạm tính'}</span></div>
       <div class="ten">${c.esc(x.ten)}</div>
-      <div class="o3"><div><b>${x.ngay_cong != null ? so(x.ngay_cong) : '—'}</b><span>ngày công</span></div><div><b>${so(x.tc_ngoai)}h</b><span>tăng ca ngoài giờ</span></div>
+      <div class="o3"><div><b>${x.ngay_cong != null ? so(x.ngay_cong) : '—'}</b><span>ngày công</span></div><div><b>${so(x.tc_trong)}h · ${so(x.tc_ngoai)}h</b><span>tăng ca trong · ngoài giờ</span></div>
         <div><b>${m[0] + m[1] + m[2]}</b><span>đi muộn (${m[0]} &lt;15p · ${m[1]} 15–30p · ${m[2]} ≥30p)</span></div></div>
       <table>
         <tr><td>Lương cứng</td><td class="so">${c.tien(x.luong_cung)}</td></tr>
         ${x.hoa_hong_dong.map((v) => `<tr><td>${c.esc(VAI_LUONG[v.vai] || v.vai)}<br>${d(v.vai === 'makeup_tay' ? `${so(v.so_mat)} mặt × ${c.tien(v.don_gia)}` : v.mau != null ? `${v.so_ca} ca · ${c.tien(v.mau)}` : `${v.so_ca} ca · ${v.lon} người lớn · ${v.be} bé`)}</td><td class="so">${c.tien(v.tien)}</td></tr>`).join('')}
-        ${n(x.tc_trong) || n(x.tc_ngoai) ? `<tr><td>Tăng ca<br>${d(`${n(x.tc_trong) ? `trong giờ ${so(x.tc_trong)}h × ${c.tien(x.don_gia_tc_trong)} · ` : ''}ngoài giờ ${so(x.tc_ngoai)}h × ${c.tien(x.don_gia_tc_ngoai)}`)}</td><td class="so">${c.tien(x.tang_ca)}</td></tr>` : ''}
+        ${n(x.tc_trong) ? `<tr><td>Tăng ca trong giờ<br>${d(`${so(x.tc_trong)}h × ${c.tien(x.don_gia_tc_trong)}`)}</td><td class="so">${c.tien(tcTrong(x))}</td></tr>` : ''}
+        ${n(x.tc_ngoai) ? `<tr><td>Tăng ca ngoài giờ<br>${d(`${so(x.tc_ngoai)}h × ${c.tien(x.don_gia_tc_ngoai)}`)}</td><td class="so">${c.tien(tcNgoai(x))}</td></tr>` : ''}
         ${x.phu_cap_dong.map((p) => `<tr><td>${c.esc(p.ten)}<br>${d(`${so(p.so)} × ${c.tien(p.don_gia)}`)}</td><td class="so">${c.tien(p.tien)}</td></tr>`).join('')}
         ${n(x.thuong) ? `<tr><td>Thưởng</td><td class="so">${c.tien(x.thuong)}</td></tr>` : ''}
         <tr class="tong"><td>Tổng thu nhập</td><td class="so">${c.tien(x.tong)}</td></tr>
@@ -1291,8 +1294,8 @@ export async function trangBangLuong(c, thangChon) {
       <div class="chan">Có sai sót xin báo anh Thọ trước khi nhận lương.</div></div>`;
   };
   const tongIn = () => `<div class="pl" style="width:auto"><div class="dau"><div><div class="hs">HOME STUDIO</div><div class="tieu">Bảng lương ${tenThang}</div></div><span class="tt ${r.chot ? 'c' : 't'}">${r.chot ? 'Đã chốt' : 'Tạm tính'}</span></div>
-      <table><tr><td><b>Nhân viên</b></td><td class="so"><b>Công</b></td><td class="so"><b>TC</b></td><td class="so"><b>Lương cứng</b></td><td class="so"><b>Hoa hồng</b></td><td class="so"><b>Tăng ca</b></td><td class="so"><b>Phụ cấp</b></td><td class="so"><b>Thưởng</b></td><td class="so"><b>Phạt</b></td><td class="so"><b>Đã ứng</b></td><td class="so"><b>Thực nhận</b></td></tr>
-      ${ds.map((x) => `<tr><td>${c.esc(x.ten)}</td><td class="so">${x.ngay_cong != null ? so(x.ngay_cong) : '—'}</td><td class="so">${so(x.tc_ngoai)}h</td><td class="so">${c.tien(x.luong_cung)}</td><td class="so">${c.tien(x.hoa_hong)}</td><td class="so">${c.tien(x.tang_ca)}</td><td class="so">${c.tien(x.phu_cap)}</td><td class="so">${c.tien(x.thuong)}</td><td class="so">${n(x.phat) ? '−' + c.tien(x.phat) : '—'}</td><td class="so">${n(x.da_ung) ? '−' + c.tien(x.da_ung) : '—'}</td><td class="so"><b>${c.tien(x.can_thanh_toan)}</b></td></tr>`).join('')}
+      <table><tr><td><b>Nhân viên</b></td><td class="so"><b>Công</b></td><td class="so"><b>TC trong</b></td><td class="so"><b>TC ngoài</b></td><td class="so"><b>Lương cứng</b></td><td class="so"><b>Hoa hồng</b></td><td class="so"><b>Phụ cấp</b></td><td class="so"><b>Thưởng</b></td><td class="so"><b>Phạt</b></td><td class="so"><b>Đã ứng</b></td><td class="so"><b>Thực nhận</b></td></tr>
+      ${ds.map((x) => `<tr><td>${c.esc(x.ten)}</td><td class="so">${x.ngay_cong != null ? so(x.ngay_cong) : '—'}</td><td class="so">${c.tien(tcTrong(x))}<br><small>${so(x.tc_trong)}h</small></td><td class="so">${c.tien(tcNgoai(x))}<br><small>${so(x.tc_ngoai)}h</small></td><td class="so">${c.tien(x.luong_cung)}</td><td class="so">${c.tien(x.hoa_hong)}</td><td class="so">${c.tien(x.phu_cap)}</td><td class="so">${c.tien(x.thuong)}</td><td class="so">${n(x.phat) ? '−' + c.tien(x.phat) : '—'}</td><td class="so">${n(x.da_ung) ? '−' + c.tien(x.da_ung) : '—'}</td><td class="so"><b>${c.tien(x.can_thanh_toan)}</b></td></tr>`).join('')}
       <tr class="cuoi"><td colspan="10">Tổng thực nhận (${ds.length} người)</td><td class="so">${c.tien(r.can_thanh_toan)}</td></tr></table></div>`;
   const inPhieu = (list, coTong) => {
     const w = window.open('', '_blank');
