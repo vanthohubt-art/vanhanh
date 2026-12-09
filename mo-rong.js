@@ -703,6 +703,7 @@ export function moSuaHd(c, h, chonGoiHtml, xong) {
     ${c.laChu() ? '' : '<p class="mo nho" style="margin:4px 0 0">Đổi sale online (người hưởng hoa hồng) — chỉ anh Thọ.</p>'}
     <div class="hang-nut" style="margin-top:12px"><button class="nut" id="s-luu">Lưu</button></div>`);
   const g = hp.g;
+  if (!khoaTien) chonGoiHtml.ganLoc?.(g.querySelector('#s-goi'));
   g.querySelector('#s-goi').onchange = () => {
     const x = c.DM.goi.find((z) => z.ma === giaTri(g, '#s-goi'));
     if (x) g.querySelector('#s-gia').value = x.gia_ban;

@@ -5,7 +5,7 @@
 import * as kho from './kho.js?v=20261208a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
-import * as mr from './mo-rong.js?v=20261207f';
+import * as mr from './mo-rong.js?v=20261209a';
 import * as kh from './khoang.js?v=20261110b';
 
 const $ = (s, g = document) => g.querySelector(s);
@@ -274,6 +274,44 @@ function chonGoiHtml(chon, tenChon = '', tuDien = false) {
     + Object.entries(nhom).map(([hm, ds]) =>
     `<optgroup label="${esc(hm)}">${ds.map((g) => `<option value="${g.ma}" ${g.ma === chon ? 'selected' : ''}>${esc(g.ten)} — ${tien(g.gia_ban)}</option>`).join('')}</optgroup>`).join('');
 }
+// 09/12/2026 anh Thọ: "đánh được tên giá gói để lọc và tìm nhanh hơn". Đặt ô gõ ngay trên <select> gói:
+// gõ tên / mã / hạng mục / giá (bỏ dấu, "1799" hay "1.799" đều được) ⇒ danh sách chỉ còn gói khớp; còn đúng 1 gói thì tự chọn;
+// Enter chọn gói đầu. Dựng lại option chứ không ẩn (iPhone không ẩn được <option>).
+const boDauLoc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
+function ganLocGoi(sel) {
+  if (!sel || sel.dataset.loc) return;
+  sel.dataset.loc = '1';
+  const goc = [...sel.children].map((n) => n.cloneNode(true));
+  const o = document.createElement('input');
+  o.type = 'search'; o.placeholder = '🔍 Gõ tên, giá gói để lọc (vd: baby 2, 1799)…'; o.autocomplete = 'off';
+  o.style.cssText = 'width:100%;margin:4px 0';
+  sel.before(o);
+  const khop = (opt, tu) => {
+    // "baby 2" không được ra Baby 3 (giá 2.050.000): số NGẮN chỉ so với chữ số đứng riêng trong tên; số ≥3 chữ số mới so với giá.
+    const [ten, gia = ''] = boDauLoc(opt.textContent).split(' — '), chu = ten + ' ' + boDauLoc(opt.value + ' ' + (opt.parentNode?.label || ''));
+    return tu.every((t) => !/^\d+$/.test(t) ? chu.includes(t)
+      : t.length < 3 ? new RegExp('(^|\\D)' + t + '(\\D|$)').test(chu) : gia.replace(/\D/g, '').includes(t) || chu.includes(t));
+  };
+  o.oninput = () => {
+    const tu = boDauLoc(o.value).split(/\s+/).filter(Boolean), giu = sel.value;
+    sel.replaceChildren(...goc.map((n) => {
+      const c = n.cloneNode(true);
+      if (c.tagName === 'OPTGROUP') { [...c.children].forEach((x) => { x.selected = x.value === giu; if (tu.length && !khop(x, tu)) x.remove(); }); return c.children.length ? c : null; }
+      c.selected = c.value === giu; return c;   // dòng ngoài nhóm (Chọn gói · Gói linh động · gói riêng của HĐ) luôn giữ
+    }).filter(Boolean));
+    sel.value = giu;
+    if (sel.value !== giu) { sel.value = ''; sel.dispatchEvent(new Event('change')); }   // gói đang chọn bị lọc mất ⇒ bỏ chọn, giá/mô tả theo
+    const con = [...sel.querySelectorAll('optgroup option')];
+    if (tu.length && con.length === 1 && sel.value !== con[0].value) { sel.value = con[0].value; sel.dispatchEvent(new Event('change')); }
+  };
+  o.onkeydown = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const dau = sel.querySelector('optgroup option');
+    if (dau) { sel.value = dau.value; sel.dispatchEvent(new Event('change')); }
+  };
+}
+chonGoiHtml.ganLoc = ganLocGoi;
 function ekipHtml(chon = []) {
   return Object.entries(VAI).map(([vai, nhan]) => {
     // Giới thiệu khách (039): mọi nhân viên trừ Trang (anh Thọ 14/11) — không theo vai.
@@ -359,6 +397,7 @@ async function trangMoi(ngayGoiY = '') {
     $('#sdt').value = khachMoi.sdt; $('#ten').value = khachMoi.ten; $('#nguon').value = 'khach_cu';
     if (khachMoi.sdt) $('#sdt').onblur();
   }
+  ganLocGoi($('#goi'));
   $('#goi').onchange = () => {
     $('#td').hidden = $('#goi').value !== '__TU_DIEN';
     if (!$('#td').hidden) { $('#gia').value = ''; $('#goi-mo').innerHTML = ''; $('#td-ten').focus(); return; }
