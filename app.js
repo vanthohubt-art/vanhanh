@@ -125,7 +125,7 @@ function theCa(h, phu = '') {
 
 // ═════════ TRANG CHỦ ═════════
 const BO_PHAN = { sale: ['Sale · tư vấn', 'Chốt lịch, thu cọc, xếp ekip'], hau_ky: ['Hậu kỳ', 'Gửi ảnh gốc, chỉnh, trả ảnh đúng hạn'], cskh: ['CSKH · thu ngân', 'Nhắc khách chọn ảnh, thu nốt tiền'] };
-const NHOM_GAP = ['qua_hen', 'sap_chup_chua_coc'];
+const NHOM_GAP = ['qua_hen', 'sap_chup_chua_coc', 'da_chon'];   // da_chon (067): anh Thọ 09/12 'bôi đỏ chót để báo mức độ nghiêm trọng'
 // Đối chiếu sổ Sheet ⇄ CRM đêm qua (Apps Script 21:00, crm/db/023) — chỉ chủ. Không chặn trang chủ: lỗi thì im.
 async function veDoiChieuDem() {
   const o = $('#dc-dem'); if (!o || !laChu()) return;
@@ -195,7 +195,7 @@ async function trangChu() {
 // Một dòng việc trên trang chủ (bấm mở hồ sơ ca).
 // Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt (xanh lá) · xuất in (vàng) — chỉ còn in/giao (061, anh Thọ 03/12).
 const diu = (v, x) => v.nhom === 'qua_hen' && x.tt >= 7;
-const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? (x.tt === 7 ? 'diu duyet' : 'diu') : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
+const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? (x.tt === 7 ? 'diu duyet' : 'diu') : x.tt === 4 && v.bo_phan === 'hau_ky' ? 'gap chot' : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
 
 function veDaiGap(tc) {
   const d = $('#dai-gap');
