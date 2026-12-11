@@ -927,7 +927,7 @@ async function dieuHuong() {
     else if (p0 === 'cham-cong') await mr.trangChamCong(ctx(), p1 || undefined);
     else if (p0 === 'bang-luong') await mr.trangBangLuong(ctx(), p1 || undefined);
     else if (p0 === 'hoa-hong') await mr.trangHoaHong(ctx(), p1 || undefined);
-    else if (p0 === 'danh-gia') await (await import('./danh-gia.js?v=20261211b')).trangDanhGia(ctx(), p1 || '');
+    else if (p0 === 'danh-gia') await (await import('./danh-gia.js?v=20261211c')).trangDanhGia(ctx(), p1 || '');
     else if (p0 === 'kpi') await mr.trangKpi(ctx(), p1 || undefined);
     else if (p0 === 'lai-lo') await mr.trangLaiLo(ctx(), p1 || undefined);
     else if (p0 === 'ban-them') await mr.trangBanThem(ctx(), p1 || '');

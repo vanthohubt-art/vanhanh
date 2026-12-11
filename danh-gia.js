@@ -50,7 +50,7 @@ async function trangThang(c, thang) {
   const thuong = Object.fromEntries((r.quy?.chia || []).map((x) => [x.id, x.goi_y]));
   const ds = [...r.nguoi].sort((a, b) => (Number(b.diem ?? -1) - Number(a.diem ?? -1)));
   const tenBp = (p) => p.bo_phan.map((e) => BP[e.bo_phan]).join(' · ') || '<span class="mo">không có việc ghi nhận</span>';
-  const lopTxt = (p) => ['kq', 'cm', 'td'].map((k) => `${LOP[k].split(' ')[0]} ${p.lop?.[k] == null ? '—' : Math.round(100 * p.lop[k]) + '%'}`).join(' · ');
+  const lopTxt = (p) => ['kq', 'cm', 'td'].map((k) => `${({ kq: 'KQ', cm: 'CM', td: 'TĐ' })[k]} ${p.lop?.[k] == null ? '—' : Math.round(100 * p.lop[k]) + '%'}`).join(' · ');
   c.trang.innerHTML = c.dauTrang('Nhân sự', 'Đánh giá nhân viên',
     `${nhan} · máy tính phần số từ app, anh chấm 3 ô cho mỗi người · hệ số mùa tháng này ${so1(r.he_so_mua)}${r.dang_chay ? ' · <b>tháng đang chạy, số còn đổi</b>' : ''}`,
     `<a class="nut phu nho" href="#/danh-gia/${doiThang(thang, -1)}">‹ Tháng trước</a> <a class="nut phu nho" href="#/danh-gia/${doiThang(thang, 1)}">Tháng sau ›</a> ${nut}`)
