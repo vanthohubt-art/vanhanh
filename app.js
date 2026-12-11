@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261211a';
+import * as kho from './kho.js?v=20261211d';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261209a';
@@ -448,6 +448,8 @@ async function trangCa(id) {
   } catch { /* máy chủ chưa có 027 */ }
   const huyDuoc = (p) => coTien() && h.trang_thai !== 10 && !p.huy && !p.dao && !(p.ghi_chu || '').startsWith('Cột "Đặt cọc/Thanh toán" của sổ cũ') && p.ghi_chu !== 'Hoàn cọc khi huỷ hợp đồng';
   const cos = [...new Set(DM.giaIn.map((g) => g.co))];
+  let han = null; try { han = await kho.ham('crm_han_tra_anh', { p_id: id }); } catch { /* máy chủ chưa có 071 */ }
+  const LOAI_HAN = { chup: 'tính từ ngày chụp', sua: 'sửa sau khi khách chọn ảnh', gap: 'khách cần gấp' };
   const quaHen = h.hen_tra_anh && h.hen_tra_anh < homNay() && h.trang_thai < 9;
   $('#trang').innerHTML = `
     <div class="mo" style="margin-bottom:10px"><a href="javascript:history.back()">‹ Quay lại</a></div>
@@ -459,7 +461,7 @@ async function trangCa(id) {
       </div>
       <h1 style="margin:8px 0 4px"><a href="#/khach/${h.khach_id}" style="color:inherit" title="Hồ sơ khách — mọi lần chụp">${esc(h.khach)}</a></h1>
       <div class="hang-nut">${nhanTT(h.trang_thai, h.trang_thai_ten)} <span class="nhan">${esc(h.goi_ten)}</span> ${NGUON[h.nguon] ? `<span class="nhan">${NGUON[h.nguon]}</span>` : ''}
-        ${h.hen_tra_anh ? `<span class="nhan ${quaHen ? 'do' : ''}">hẹn trả ${ngayVN(h.hen_tra_anh)}${quaHen ? ' · quá hẹn' : ''}</span>` : ''} ${h.can_sua_lai ? '<span class="nhan do">cần sửa lại</span>' : ''}</div>
+        ${h.hen_tra_anh ? `<span class="nhan ${quaHen || han?.dang_ap === 'gap' ? 'do' : ''}">${han?.dang_ap === 'gap' ? 'KHÁCH GẤP · ' : ''}hẹn trả ${ngayVN(h.hen_tra_anh)}${quaHen ? ' · quá hẹn' : ''}</span>` : ''} ${h.can_sua_lai ? '<span class="nhan do">cần sửa lại</span>' : ''}</div>
       <div class="hang-nut" style="margin-top:10px">${sdtHtml(h.sdt)}${h.sdt ? `<a class="nut phu nho" href="https://zalo.me/${esc(h.sdt)}" target="_blank" rel="noopener">Zalo</a>` : ''}</div>
     </div>
     <div class="ho-so">
@@ -471,12 +473,17 @@ async function trangCa(id) {
           <div class="hai" style="margin-top:12px">
             <label>Ngày chụp<input id="ngay" type="date" value="${h.ngay_chup || ''}"></label>
             <label>Giờ chụp<input id="gio" type="time" step="900" value="${h.gio_chup || ''}"></label>
-            <label>Hẹn trả ảnh<input id="hen" type="date" value="${h.hen_tra_anh || ''}"></label>
+            <label>${han ? 'Hạn trả tính từ ngày chụp' : 'Hẹn trả ảnh'}<input id="hen" type="date" value="${han ? han.han_chup || '' : h.hen_tra_anh || ''}"></label>
+            ${han ? `<label>Khách cần gấp — trả trước ngày<input id="gap" type="date" value="${han.han_gap || ''}"></label>` : ''}
             <label style="align-self:end;flex-direction:row;display:flex;gap:8px;align-items:center"><input id="sua" type="checkbox" style="width:auto" ${h.can_sua_lai ? 'checked' : ''}> Cần sửa lại</label>
           </div>
           <label style="margin-top:10px">Ghi chú cho ekip<textarea id="ghi" rows="3">${esc(h.ghi_chu || '')}</textarea></label>
           <div class="hang-nut" style="margin-top:10px"><button class="nut nho" id="luu-tt">Lưu thay đổi</button>
-            <span class="mo">Sang "Đã chụp" mà chưa có hẹn trả ảnh thì máy tự hẹn 10 ngày.</span></div>
+            <span class="mo">${han ? 'Ba hạn trả ảnh — máy áp hạn sớm nhất đang có hiệu lực.' : 'Sang "Đã chụp" mà chưa có hẹn trả ảnh thì máy tự hẹn 10 ngày.'}</span></div>
+          ${han ? `<div class="the-ca" style="margin-top:10px;border-left-color:var(--nhan)"><div class="nho" style="display:grid;gap:4px">
+            <div>① Tính từ ngày chụp: <b>${han.han_chup ? ngayVN(han.han_chup) : '—'}</b> <span class="mo">(gói ${han.so_ngay_goi ?? '?'} ngày)</span>${han.dang_ap === 'chup' ? ' ◀ <b>đang áp</b>' : ''}</div>
+            <div>② Sửa sau khi khách chọn ảnh: <b>${han.han_sua ? ngayVN(han.han_sua) : '—'}</b> <span class="mo">${han.chon_anh_luc ? `(khách chọn ${han.chon_anh_luc}, + ${han.han_sua_ngay} ngày)` : '(khách chưa chọn ảnh)'}${Number(han.tra_lai_sua) ? ` · đã trả về sửa lại ${han.tra_lai_sua} lần` : ''}</span>${han.dang_ap === 'sua' ? ' ◀ <b>đang áp</b>' : ''}</div>
+            <div>③ Khách cần gấp: <b>${han.han_gap ? ngayVN(han.han_gap) : '—'}</b>${han.dang_ap === 'gap' ? ' ◀ <b style="color:var(--do)">đang áp</b>' : ''}</div></div></div>` : ''}
         </div>
         <div class="the">
           <h2>Ekip</h2>
@@ -548,7 +555,15 @@ async function trangCa(id) {
     document.querySelectorAll('[data-tt]').forEach((x) => x.classList.toggle('dang', Number(x.dataset.tt) === ttChon));
   }));
   $('#luu-tt').onclick = () => chay(async () => {
-    await kho.capNhatHopDong(id, { trang_thai: ttChon, ngay_chup: $('#ngay').value, gio_chup: $('#gio').value, hen_tra_anh: $('#hen').value, can_sua_lai: $('#sua').checked, ghi_chu: $('#ghi').value.trim() }, toi);
+    const d = { trang_thai: ttChon, ngay_chup: $('#ngay').value, gio_chup: $('#gio').value, can_sua_lai: $('#sua').checked, ghi_chu: $('#ghi').value.trim() };
+    if (!han) d.hen_tra_anh = $('#hen').value;   // máy chủ chưa có 071: ô hẹn cũ
+    await kho.capNhatHopDong(id, d, toi);
+    if (han) {   // 071: ba hạn — chỉ gửi ô đã đổi
+      const dh = {};
+      if ($('#hen').value !== (han.han_chup || '')) dh.han_chup = $('#hen').value;
+      if ($('#gap').value !== (han.han_gap || '')) dh.han_gap = $('#gap').value;
+      if (Object.keys(dh).length) await kho.ham('crm_dat_han', { p_id: id, d: dh, p_ai: toi });
+    }
     bao('Đã lưu'); trangCa(id); lamMoiDaiGap();
   });
   if (coTien()) {
@@ -667,7 +682,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
-  import('./nhac.js?v=20261211a').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
+  import('./nhac.js?v=20261211d').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
