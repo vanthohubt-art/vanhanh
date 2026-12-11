@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261208a';
+import * as kho from './kho.js?v=20261211a';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261209a';
@@ -85,6 +85,7 @@ const MENU = [
   { tt: 'bang-luong', ten: 'Bảng lương tháng', ic: 'tien', chu: true },
   { tt: 'hoa-hong', ten: 'Hoa hồng chi tiết', ic: 'tien', chu: true },
   { tt: 'kpi', ten: 'KPI nhân viên', ic: 'sao', chu: true },
+  { tt: 'danh-gia', ten: 'Đánh giá nhân viên', ic: 'sao', chu: true },   // 070 (11/12): chấm tháng theo bộ phận, tổng hợp năm, chia thưởng
   { tt: 'lai-lo', ten: 'Lãi lỗ tháng', ic: 'dich', chu: true },
   { nhom: 'Marketing' },
   { tt: 'dang-bai', ten: 'Đăng bài Facebook', ic: 'gui' },
@@ -666,7 +667,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
-  import('./nhac.js?v=20261208a').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
+  import('./nhac.js?v=20261211a').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
@@ -926,6 +927,7 @@ async function dieuHuong() {
     else if (p0 === 'cham-cong') await mr.trangChamCong(ctx(), p1 || undefined);
     else if (p0 === 'bang-luong') await mr.trangBangLuong(ctx(), p1 || undefined);
     else if (p0 === 'hoa-hong') await mr.trangHoaHong(ctx(), p1 || undefined);
+    else if (p0 === 'danh-gia') await (await import('./danh-gia.js?v=20261211b')).trangDanhGia(ctx(), p1 || '');
     else if (p0 === 'kpi') await mr.trangKpi(ctx(), p1 || undefined);
     else if (p0 === 'lai-lo') await mr.trangLaiLo(ctx(), p1 || undefined);
     else if (p0 === 'ban-them') await mr.trangBanThem(ctx(), p1 || '');
