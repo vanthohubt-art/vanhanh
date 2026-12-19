@@ -1459,6 +1459,23 @@ export async function trangChamCong(c, thangChon) {
       <div class="mo nho" style="margin-top:6px">Mỗi người chấm bằng điện thoại của mình — máy đã chấm cho người khác sẽ phải chờ duyệt.</div>
     </div>`;
   const ganDay = `<div class="the"><h2>7 ngày gần đây của tôi</h2>${me.gan_day.length ? `<table>${me.gan_day.map((x) => `<tr><td>${x.ngay} ${x.gio}</td><td>${x.loai === 'vao' ? 'Vào' : 'Ra'}</td><td>${nhanCC(x.trang_thai)}</td><td class="mo nho">${x.trong_vung ? '' : cachKm(x.cach_m)}${x.ly_do ? ' · ' + c.esc(x.ly_do) : ''}</td><td><a href="#" data-cc-anh="${x.id}" data-nhan="${c.esc(me.ten || 'Tôi')} · ${x.ngay} ${x.gio}">ảnh</a></td></tr>`).join('')}</table>` : '<div class="mo">Chưa chấm lần nào.</div>'}</div>`;
+  // 19/12/2026 anh Thọ: "phần chấm công xem lại của nhân viên có thể xem tất cả các ngày" ⇒ nhân viên thấy MỌI ngày của tháng
+  // đang chọn (‹ Tháng trước để xem lại tháng cũ), thay cho thẻ chỉ có 7 ngày gần đây. Số lấy từ chính crm_cham_cong_thang.
+  const toiNg = !t.la_chu ? (t.nguoi || [])[0] : null;
+  const THU = ['', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const thuCua = (iso) => THU[((new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7) + 1];
+  const ngayToi = toiNg ? `<div class="the cuon-ngang"><div class="dau-the"><h2>Các ngày ${tenThang} của tôi</h2><a href="#" class="nut phu nho phai" data-cc-ng="${toiNg.id}">Từng lượt chấm + ảnh</a></div>
+      ${(toiNg.ngay || []).length ? `<table><tr><th>Ngày</th><th>Vào</th><th>Ra</th><th class="so">Giờ</th><th class="so">Công</th><th>Ghi chú</th></tr>
+      ${toiNg.ngay.slice().reverse().map((y) => { const gc = [];
+        if (y.muon > 0) gc.push(`<span class="nhan ${y.muon >= 30 ? 'do' : y.muon >= 15 ? 'vang' : ''}">muộn ${y.muon}p</span>`);
+        if (y.tc > 0) gc.push(`tăng ca <b>${y.tc}p</b>`); else if (y.tc_phut > 0) gc.push(`ngoài giờ ${y.tc_phut}p (chưa đủ)`);
+        if (y.hen) gc.push(`hẹn ${y.hen}`);
+        if (y.quen_ra) gc.push('<span class="nhan do">quên ra ca</span>');
+        if (y.cho) gc.push('<span class="nhan vang">chờ duyệt</span>');
+        if (y.du_tay) gc.push('anh chỉnh đủ công');
+        return `<tr><td>${thuCua(y.ngay_iso)} ${y.ngay}</td><td>${y.vao || '—'}</td><td>${y.ra || '—'}</td><td class="so">${y.gio ? so(y.gio) : ''}</td><td class="so">${y.cong ? so(y.cong) : '0'}</td><td class="mo nho">${gc.join(' · ')}</td></tr>`; }).join('')}
+      <tr><td colspan="3"><b>Cộng</b></td><td class="so"><b>${so(toiNg.gio)}</b></td><td class="so"><b>${so(toiNg.ngay_cong)}</b></td><td class="mo nho">${Number(toiNg.tc_gio) ? `tăng ca ${so(toiNg.tc_gio)}h` : ''}</td></tr></table>` : '<div class="mo">Tháng này chưa có ngày nào chấm công.</div>'}
+      <div class="mo nho" style="margin-top:6px">Ngày mới nhất ở trên. Xem tháng cũ: bấm ‹ Tháng trước ở đầu trang.</div></div>` : '';
   const nav = `<a class="nut phu nho" href="#/cham-cong/${doiThang(-1)}">‹ Tháng trước</a> <a class="nut phu nho" href="#/cham-cong/${doiThang(1)}">Tháng sau ›</a>`;
   const bang = `<div class="the cuon-ngang"><h2>Bảng công ${tenThang}</h2><table style="min-width:780px">
       <tr><th>Nhân viên</th><th class="so">Ngày công</th><th class="so">Giờ làm</th><th class="so">Tăng ca</th><th class="so">Muộn &lt;15p</th><th class="so">Muộn 15–30p</th><th class="so">Muộn ≥30p</th><th class="so">Chờ duyệt</th><th class="so">Quên ra ca</th><th class="so">Máy chung</th></tr>
@@ -1523,7 +1540,7 @@ export async function trangChamCong(c, thangChon) {
   c.trang.innerHTML = c.dauTrang('Nhân sự', 'Chấm công', `${tenThang} · vào ca / ra ca bằng vị trí + ảnh selfie.`, nav)
     + baoHen + (t.la_chu ? `<div class="hai-cot"><div>${chu}</div><div>${bang}</div></div>`
       : me.khong_cham_cong ? `<div class="the trong">Tài khoản của bạn không cần chấm công — anh Thọ đã tắt.</div>`
-      : `<div class="hai-cot"><div>${ban}${ganDay}</div><div>${bang}</div></div>`);
+      : `<div class="hai-cot"><div>${ban}${ngayToi || ganDay}</div><div>${bang}</div></div>`);
   const lai = () => trangChamCong(c, thang);
   if (c.$('#cc-bam')) c.$('#cc-bam').onclick = () => moChamCong(c, me.dang_trong_ca ? 'ra' : 'vao', me, lai);
   document.querySelectorAll('[data-cc-anh]').forEach((b) => (b.onclick = (e) => (e.preventDefault(), c.chay(() => xemAnhCC(c, Number(b.dataset.ccAnh), b.dataset.nhan)))));
