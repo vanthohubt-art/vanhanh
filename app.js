@@ -2,7 +2,7 @@
 // Menu xếp theo DÒNG CHẢY MỘT KHÁCH: Bán hàng → Chụp & hậu kỳ → Thu chi. Màn hình chỉ gọi kho.js.
 // Học từ chỗ Sky hỏng (output/2026-10-28-phuong-an-web-crm-home-studio mục 1.3): việc mỗi nhóm tối đa 8 dòng,
 // 8 trạng thái đánh số liền, không mục menu rỗng, hoá đơn có tiền thừa.
-import * as kho from './kho.js?v=20261211d';
+import * as kho from './kho.js?v=20261220b';
 import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261219a';
@@ -128,7 +128,17 @@ function theCa(h, phu = '') {
 
 // ═════════ TRANG CHỦ ═════════
 const BO_PHAN = { sale: ['Sale · tư vấn', 'Chốt lịch, thu cọc, xếp ekip'], hau_ky: ['Hậu kỳ', 'Gửi ảnh gốc, chỉnh, trả ảnh đúng hạn'], cskh: ['CSKH · thu ngân', 'Nhắc khách chọn ảnh, thu nốt tiền'] };
-const NHOM_GAP = ['qua_hen', 'sap_chup_chua_coc', 'da_chon'];   // da_chon (067): anh Thọ 09/12 'bôi đỏ chót để báo mức độ nghiêm trọng'
+// (NHOM_GAP cũ — đỏ cho qua_hen / sap_chup_chua_coc / da_chon — thay bằng MAU_NHOM 20/12/2026)
+// 20/12/2026 anh Thọ: "phân loại các màu thật rõ ràng, đỏ là khách đã chọn ảnh, xanh lá là khách đã duyệt ảnh, và các màu khác
+//   của các nội dung còn lại". Mỗi nhóm việc một màu (thanh trái + nền nhạt + số đếm); dòng ca trạng thái 4 luôn đỏ, 7 luôn xanh lá
+//   dù nằm ở nhóm nào (vd Quá hẹn). Thứ tự ở đây cũng là thứ tự dải chú thích.
+const MAU_NHOM = [
+  ['da_chon', '#D90000', 'Khách đã chọn ảnh'], ['da_duyet', '#1E8E3E', 'Khách đã duyệt ảnh'],
+  ['qua_hen', '#7B1FA2', 'Quá hẹn trả ảnh'], ['sap_han', '#EF6C00', 'Sắp tới hạn'], ['can_sua', '#C2185B', 'Cần sửa lại'],
+  ['chua_gui_goc', '#1565C0', 'Chưa gửi ảnh gốc'], ['sap_chup_chua_coc', '#B8860B', 'Sắp chụp chưa cọc'], ['thieu_tho', '#6D4C41', 'Chưa xếp thợ'],
+  ['cho_chon_lau', '#00838F', 'Khách chọn ảnh quá 7 ngày'], ['giao_van_no', '#546E7A', 'Đã giao vẫn nợ'],
+];
+const mauNhom = (k) => (MAU_NHOM.find((m) => m[0] === k) || [k, '#8A8A8A'])[1];   // da_chon (067): anh Thọ 09/12 'bôi đỏ chót để báo mức độ nghiêm trọng'
 // Đối chiếu sổ Sheet ⇄ CRM đêm qua (Apps Script 21:00, crm/db/023) — chỉ chủ. Không chặn trang chủ: lỗi thì im.
 async function veDoiChieuDem() {
   const o = $('#dc-dem'); if (!o || !laChu()) return;
@@ -156,6 +166,8 @@ async function trangChu() {
   const tongViec = tc.viec.reduce((s, v) => s + v.so, 0);
   const theoBP = {};
   for (const v of tc.viec) (theoBP[v.bo_phan] ||= []).push(v);
+  const thuTuMau = (k) => { const i = MAU_NHOM.findIndex((m) => m[0] === k); return i < 0 ? 99 : i; };   // đỏ, xanh lá lên đầu
+  for (const k in theoBP) theoBP[k].sort((a, b) => thuTuMau(a.nhom) - thuTuMau(b.nhom));
   $('#trang').innerHTML = dauTrang(`Trung tâm điều hành · ${THU_DAI[thuCua(tc.hom_nay)]}, ${ngayVN(tc.hom_nay)}/${tc.hom_nay.slice(0, 4)}`, `Tổng quan tháng ${thang}`,
     'Một màn hình để cả đội biết hôm nay cần làm gì.', (coTien() ? `<a class="nut" href="#/moi">${ic('hd')} Lên hợp đồng</a> ` : '') + '<a class="nut phu" href="#/toi">Việc của tôi</a>') + `
     <div class="so-lieu">
@@ -181,11 +193,12 @@ async function trangChu() {
       <div>
         <div class="dau-the"><div><div class="nhan-nho" style="font-weight:700;color:var(--nhan);font-size:11px">CÔNG VIỆC CẦN XỬ LÝ</div><h2>${tongViec} việc đang chờ</h2></div>
           <span class="phai mo">Mỗi nhóm hiện 8 việc gấp nhất · bấm Xem thêm để mở hết</span></div>
+        <div class="chu-thich-mau">${MAU_NHOM.filter(([k]) => tc.viec.some((v) => v.nhom === k)).map(([k, m, t]) => `<span style="--mv:${m}"><i></i>${t}</span>`).join('')}</div>
         ${Object.entries(BO_PHAN).map(([k, [ten, mo]]) => {
           const ds = theoBP[k] || [];
           const tong = ds.reduce((s, v) => s + v.so, 0);
           return `<div class="bo-phan"><div class="dau-bp"><div><b>${ten}</b><div class="mo nho">${mo}</div></div><span class="tong-bp">${tong}</span></div>
-            ${ds.length ? ds.map((v) => (v.nhom === 'qua_hen' ? { ...v, ds: [...v.ds.filter((x) => !diu(v, x)), ...v.ds.filter((x) => diu(v, x))] } : v)).map((v) => `<div class="nhom-viec"><div class="ten-nhom">${v.ten} <span class="nhan ${NHOM_GAP.includes(v.nhom) ? 'do' : ''}">${v.so}</span></div>
+            ${ds.length ? ds.map((v) => (v.nhom === 'qua_hen' ? { ...v, ds: [...v.ds.filter((x) => !diu(v, x)), ...v.ds.filter((x) => diu(v, x))] } : v)).map((v) => `<div class="nhom-viec mau" style="--mv:${mauNhom(v.nhom)}"><div class="ten-nhom"><span class="cham"></span>${v.ten} <span class="dem-mau">${v.so}</span></div>
               ${v.ds.slice(0, 8).map((x) => dongViec(v, x)).join('')}
               ${v.ds.length > 8 ? `<details class="xem-them"><summary class="con-nua">Xem thêm ${v.ds.length - 8} việc ›</summary>${v.ds.slice(8).map((x) => dongViec(v, x)).join('')}</details>` : ''}${v.so > v.ds.length ? `<div class="con-nua">… và ${v.so - v.ds.length} việc nữa</div>` : ''}</div>`).join('')
               : '<div class="nhom-viec mo">Không có việc chờ ✓</div>'}
@@ -198,7 +211,7 @@ async function trangChu() {
 // Một dòng việc trên trang chủ (bấm mở hồ sơ ca).
 // Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt (xanh lá) · xuất in (vàng) — chỉ còn in/giao (061, anh Thọ 03/12).
 const diu = (v, x) => v.nhom === 'qua_hen' && x.tt >= 7;
-const dongViec = (v, x) => `<a class="viec ${diu(v, x) ? (x.tt === 7 ? 'diu duyet' : 'diu') : x.tt === 4 && v.bo_phan === 'hau_ky' ? 'gap chot' : NHOM_GAP.includes(v.nhom) ? 'gap' : ''}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
+const dongViec = (v, x) => `<a class="viec mau ${x.tt === 4 && v.bo_phan === 'hau_ky' ? 'chot' : x.tt === 7 ? 'duyet-xanh' : diu(v, x) ? 'mo-di' : ''}" style="--mv:${mauNhom(v.nhom)}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
 
 function veDaiGap(tc) {
   const d = $('#dai-gap');
@@ -684,7 +697,7 @@ async function trangLich(ngay = homNay(), cheDo = 'ngay') {
     </div>
     <div id="lich-than"><p class="mo">Đang tải…</p></div>`;
   $('#chon-ngay').onchange = (e) => (location.hash = `#/lich/${e.target.value}/${cheDo}`);
-  import('./nhac.js?v=20261211d').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
+  import('./nhac.js?v=20261220b').then((m) => m.nut($('#nhac-cho'), ctx())).catch(() => {});   // 062: nhắc trước 30 phút
 
   if (cheDo === 'thang') {
     const dau = ngay.slice(0, 8) + '01';
