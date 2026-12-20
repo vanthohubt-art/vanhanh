@@ -7,6 +7,8 @@ import { moHoaDon, moQrThu, PS_SO_CU } from './hoa-don.js?v=20261118g';
 import { psTuSo, ghiChuSo } from './goi-gom.js?v=20261111e';
 import * as mr from './mo-rong.js?v=20261219a';
 import * as kh from './khoang.js?v=20261110b';
+import { batOViet } from './o-ngay.js?v=20261220a';
+batOViet();   // 20/12/2026: ô ngày/giờ gõ dd/mm/yyyy · 24 giờ trên máy tính (Chrome tiếng Anh vẽ tháng/ngày + AM/PM)
 
 const $ = (s, g = document) => g.querySelector(s);
 const tien = (n) => (Math.round(Number(n) || 0)).toLocaleString('vi-VN') + 'đ';
