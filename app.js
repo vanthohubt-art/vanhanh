@@ -193,7 +193,7 @@ async function trangChu() {
       <div>
         <div class="dau-the"><div><div class="nhan-nho" style="font-weight:700;color:var(--nhan);font-size:11px">CÔNG VIỆC CẦN XỬ LÝ</div><h2>${tongViec} việc đang chờ</h2></div>
           <span class="phai mo">Mỗi nhóm hiện 8 việc gấp nhất · bấm Xem thêm để mở hết</span></div>
-        <div class="chu-thich-mau">${MAU_NHOM.filter(([k]) => tc.viec.some((v) => v.nhom === k)).map(([k, m, t]) => `<span style="--mv:${m}"><i></i>${t}</span>`).join('')}</div>
+        <div class="chu-thich-mau">${MAU_NHOM.filter(([k]) => tc.viec.some((v) => v.nhom === k)).map(([k, m, t]) => `<span style="--mv:${m}"><i></i>${t}</span>`).join('')}${tc.viec.some((v) => v.ds.some((x) => canLam(v, x))) ? '<span><b>Nền đậm</b> = khách chưa duyệt, còn phải làm</span>' : ''}</div>
         ${Object.entries(BO_PHAN).map(([k, [ten, mo]]) => {
           const ds = theoBP[k] || [];
           const tong = ds.reduce((s, v) => s + v.so, 0);
@@ -211,7 +211,9 @@ async function trangChu() {
 // Một dòng việc trên trang chủ (bấm mở hồ sơ ca).
 // Quá hẹn: đỏ = còn ở khâu ảnh (chọn ảnh · PTS · gửi khách) · dịu = khách đã duyệt (xanh lá) · xuất in (vàng) — chỉ còn in/giao (061, anh Thọ 03/12).
 const diu = (v, x) => v.nhom === 'qua_hen' && x.tt >= 7;
-const dongViec = (v, x) => `<a class="viec mau ${x.tt === 4 && v.bo_phan === 'hau_ky' ? 'chot' : x.tt === 7 ? 'duyet-xanh' : diu(v, x) ? 'mo-di' : ''}" style="--mv:${mauNhom(v.nhom)}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
+// 24/12/2026 anh Thọ: từ 'Khách đã chọn ảnh' (4) tới 'Ảnh hoàn thiện gửi khách' (6), khách CHƯA duyệt ⇒ nền ĐẬM chữ trắng cho rõ việc cần làm.
+const canLam = (v, x) => v.bo_phan === 'hau_ky' && x.tt >= 4 && x.tt <= 6;
+const dongViec = (v, x) => `<a class="viec mau ${canLam(v, x) ? 'dam ' : ''}${x.tt === 4 && v.bo_phan === 'hau_ky' ? 'chot' : x.tt === 7 ? 'duyet-xanh' : diu(v, x) ? 'mo-di' : ''}" style="--mv:${mauNhom(x.tt === 4 && v.bo_phan === 'hau_ky' ? 'da_chon' : x.tt === 7 ? 'da_duyet' : v.nhom)}" href="#/ca/${x.id}"><span class="ten">${esc(x.khach)}</span><span class="mo nho">${esc(x.goi)}</span><span class="ly-do">${esc(x.ly_do)}${v.bo_phan === 'hau_ky' ? ` · ${x.pts ? 'PTS: <b>' + esc(x.pts) + '</b>' : '<b style="color:var(--do)">chưa giao PTS</b>'}` : ''}</span></a>`;
 
 function veDaiGap(tc) {
   const d = $('#dai-gap');

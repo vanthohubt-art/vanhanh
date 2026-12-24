@@ -258,3 +258,7 @@ tr.phieu-huy td a, tr.phieu-huy td b { text-decoration: none; }
 .viec.mau.chot { --mv: #D90000; border-left: 5px solid #D90000; background: #FFD6D6; }
 :root[data-theme="dark"] .viec.mau.chot { background: #5A0F12; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .viec.mau.chot { background: #5A0F12; } }
+
+/* 24/12/2026 — khách đã chọn ảnh → chờ khách duyệt (tt 4–6): nền đậm, chữ trắng, giữ màu của nhóm (tt 4 luôn đỏ). Để CUỐI tệp + :root cho thắng luật giao diện tối. */
+:root .nhom-viec .viec.mau.dam, :root[data-theme] .nhom-viec .viec.mau.dam { background: color-mix(in srgb, var(--mv) 82%, #000); border-left-color: color-mix(in srgb, var(--mv) 55%, #000); }
+:root .nhom-viec .viec.mau.dam *, :root[data-theme] .nhom-viec .viec.mau.dam * { color: #fff !important; opacity: 1; }
